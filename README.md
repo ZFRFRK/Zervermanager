@@ -20,6 +20,8 @@ No `pip` installs.
 ```bash
 git clone https://github.com/ZFRFRK/Zervermanager.git
 cd Zervermanager
+git clone https://github.com/ZFRFRK/Zervermanager.git
+cd Zervermanager
 sudo python3 zervermanager.py
 ```
 
@@ -117,6 +119,20 @@ Backups contain sites, server configs and all databases. They are stored in `/va
 To restore by hand, from inside a backup folder:
 
 ```bash
+tar -tzf files.tar.gz                  # list the contents
+mkdir ~/restore && sudo tar -xzpf files.tar.gz -C ~/restore
+sudo mysql < databases.sql             # overwrites current databases
+```
+
+## OS support
+
+| Status | OS |
+|---|---|
+| Supported | Debian 12 (Bookworm) |
+| Probably OK | Debian 11 and 13, Ubuntu, Raspberry Pi OS |
+| Not supported | Arch, RHEL, Alpine |
+
+## Development
 tar -tzf files.tar.gz                  # list the contents
 mkdir ~/restore && sudo tar -xzpf files.tar.gz -C ~/restore
 sudo mysql < databases.sql             # overwrites current databases
