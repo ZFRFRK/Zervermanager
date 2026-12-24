@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import webauth
+
 import fcntl
 import ipaddress
 import json
@@ -586,6 +588,8 @@ def start_web_ui():
     if PORT != PREFERRED_PORT:
         core.warn(f"Port {PREFERRED_PORT} was busy — using port {PORT} instead.")
     print(f"\n  {C.GREEN}\u2713 Web Configuration started.{C.RESET}")
+    if not webauth.stored_hash():
+        core.warn("No web password is set. Set one with: sudo python3 zervermanager.py passwd")
     print(f"  {C.CYAN}Please open your browser to: http://{display_addr}:{PORT}{C.RESET}")
     if safety.is_safe_mode():
         print(f"  {C.RED}  SAFE MODE ACTIVE — recovery only.{C.RESET}")

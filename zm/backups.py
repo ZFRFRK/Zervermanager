@@ -69,6 +69,32 @@ def run_backup() -> bool:
     return True
 
 
+RESTORE_DIR = "/root/zervermanager-restore"
+
+
+def extract_backup(name: str) -> bool:
+    """Unpack a backup into RESTORE_DIR for review. Live files are not touched."""
+    if name not in list_backups():
+        core.err(f"No backup named {name}. See: backup list")
+        return False
+    source, target = os.path.join(BACKUP_DIR, name), os.path.join(RESTORE_DIR, name)
+    if core.DRY_RUN:
+        core.step(f"[dry-run] Would extract {name} to {target}")
+        return True
+    os.makedirs(target, mode=0o700, exist_ok=True)
+    archive = os.path.join(source, "files.tar.gz")
+    if os.path.exists(archive):
+        r = subprocess.run(["tar", "-xzpf", archive, "-C", target], capture_output=True, text=True)
+        if r.returncode != 0:
+            core.err(f"Could not extract: {r.stderr.strip()[-300:]}")
+            return False
+    dump = os.path.join(source, "databases.sql")
+    if os.path.exists(dump):
+        shutil.copy2(dump, target)
+    core.ok(f"Extracted to {target}. Copy back what you need.")
+    return True
+
+
 def backup_units(frequency: str, at: str) -> tuple:
     """Return (service, timer) unit text. Raises ValueError on bad input."""
     if frequency not in ("daily", "weekly"):

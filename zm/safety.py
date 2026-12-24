@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import core
+
 
 import contextlib
 import enum
@@ -1119,6 +1121,9 @@ def cli_doctor(subsystems: list[str] | None = None, fix: bool = False):
         result = auth.validate_subsystem(name)
         if result.ok:
             print(f"  \033[92m✓ {name}: ok\033[0m")
+            if fix and core.service_statuses([name])[name] == "stopped":
+                done = core.run(["systemctl", "restart", name]).returncode == 0
+                print(f"    {name} was stopped: " + ("restarted" if done else "restart failed"))
         else:
             print(f"  \033[91m✗ {name}: {result.msg}\033[0m")
 

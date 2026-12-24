@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import constants
+
 
 import json
 import os
@@ -58,7 +60,7 @@ def web_handle_new_api(handler, path: str) -> bool:
             "high_severity": high_count,
             "safe_mode": safety.is_safe_mode(),
             "api_version": safety.API_VERSION,
-            "backend_version": auth.SCRIPT_VERSION,
+            "backend_version": constants.SCRIPT_VERSION,
         })
         return True
 

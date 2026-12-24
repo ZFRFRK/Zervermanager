@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from . import constants
+
 import re
 import time
 
-from . import auth
 from . import core
 from .constants import C
 
@@ -41,7 +42,7 @@ def show_splash():
         print(f"  {C.CYAN}{C.BOLD}{row}{C.RESET}")
     print()
     ui_box(["Debian 11/12/13 server setup & management",
-            f"Version v{auth.SCRIPT_VERSION}  ·  by ZFRFRK",
+            f"Version v{constants.SCRIPT_VERSION}  ·  by ZFRFRK",
             "github.com/ZFRFRK/Zervermanager",
             f"{C.DIM}ZFRFRK {core.HEART} Ouzuka Mai{C.RESET}"])
     print()

@@ -16,6 +16,7 @@
 | `system, metrics` | Services, packages, CPU/RAM/uptime |
 | `backups, safety` | Backups; transactions, snapshots, trash, incidents, jobs |
 | `auth` | Version, audit log, login code (not enforced), validators |
+| `certs, webauth` | Let's Encrypt; web UI password |
 | `webserver, webapi, terminal, netaccess` | Web UI server, extra API, web shell, remote access |
 | `qrcodegen` | Third-party QR code library |
 

@@ -20,7 +20,6 @@ from . import constants
 from . import webserver
 
 
-SCRIPT_VERSION = "1.5.0"
 ZM_JOURNAL_DIR   = f"{constants.ZM_STATE_DIR}/journal"
 ZM_SNAPSHOT_DIR  = f"{constants.ZM_STATE_DIR}/snapshots"
 ZM_TRASH_DIR     = f"{constants.ZM_STATE_DIR}/trash"

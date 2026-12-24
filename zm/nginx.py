@@ -32,12 +32,18 @@ def nginx_site_enabled(domain):
 def nginx_enable_site(domain):
     src  = f"{core.NGINX_SITES_AVAILABLE}/{domain}.conf"
     dest = f"{core.NGINX_SITES_ENABLED}/{domain}.conf"
+    if core.DRY_RUN:
+        core.step(f"[dry-run] Would enable nginx site {domain}")
+        return
     if not os.path.islink(dest):
         os.symlink(src, dest)
 
 
 def nginx_disable_site(domain):
     dest = f"{core.NGINX_SITES_ENABLED}/{domain}.conf"
+    if core.DRY_RUN:
+        core.step(f"[dry-run] Would disable nginx site {domain}")
+        return
     if os.path.islink(dest):
         os.unlink(dest)
 

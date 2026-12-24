@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+from . import webauth
+
+from . import constants
+
+from . import certs
+
 import http.server
 import json
 import os
@@ -11,7 +17,6 @@ from pathlib import Path
 
 from . import apache
 from . import apache_sites
-from . import auth
 from . import core
 from . import dns as dns_mod
 from . import docker
@@ -80,6 +85,21 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
         kwargs['directory'] = os.path.join(core.ROOT_DIR, 'web_config')
         super().__init__(*args, **kwargs)
 
+    def parse_request(self):
+        """Check the password before any method or static file is handled."""
+        if not super().parse_request():
+            return False
+        status = webauth.check(self.headers.get("Authorization", ""), self.client_address[0])
+        if status == 200:
+            return True
+        self.send_response(status)
+        if status == 401:
+            self.send_header("WWW-Authenticate", 'Basic realm="Zervermanager"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        self.close_connection = True
+        return False
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
 
@@ -127,7 +147,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                 "os": menus.get_os_version(),
                 **core.service_statuses(_STATUS_SERVICES),
                 "docker_installed": docker.is_docker_installed(),
-                "version": auth.SCRIPT_VERSION,
+                "version": constants.SCRIPT_VERSION,
                 "api_version": safety.API_VERSION,
                 "safe_mode": safety.is_safe_mode(),
                 "open_incidents": len(open_inc),
@@ -891,11 +911,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                 sys.stdin = terminal.MockStdin(responses)
                 apache_sites.create_lamp_site()
                 if ssl_choice == "4":
-                    wordpress._ensure_certbot("apache")
-                    core.step("Running Certbot for Let's Encrypt...")
-                    r = core.run(["certbot", "--apache", "-d", domain, "-d", f"www.{domain}", "--non-interactive", "--agree-tos", "-m", le_email, "--redirect"])
-                    if r.returncode == 0: core.ok(f"SSL certificate issued for {domain}.")
-                    else: core.err(f"Certbot failed: {r.stderr}")
+                    certs.issue_certificate(domain, le_email, "apache")
                 success = True
                 
             elif site_type == "lemp":
@@ -930,11 +946,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                 sys.stdin = terminal.MockStdin(responses)
                 nginx_sites.create_lemp_site()
                 if ssl_choice == "4":
-                    wordpress._ensure_certbot("nginx")
-                    core.step("Running Certbot for Let's Encrypt...")
-                    r = core.run(["certbot", "--nginx", "-d", domain, "-d", f"www.{domain}", "--non-interactive", "--agree-tos", "-m", le_email, "--redirect"])
-                    if r.returncode == 0: core.ok(f"SSL certificate issued for {domain}.")
-                    else: core.err(f"Certbot failed: {r.stderr}")
+                    certs.issue_certificate(domain, le_email, "nginx")
                 success = True
                 
             elif site_type == "wordpress":
@@ -1004,11 +1016,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                     nginx_sites.create_nginx_full_site()
 
                 if ssl_choice == "4":
-                    wordpress._ensure_certbot(server)
-                    core.step("Running Certbot for Let's Encrypt...")
-                    r = core.run(["certbot", f"--{server}", "-d", domain, "-d", f"www.{domain}", "--non-interactive", "--agree-tos", "-m", le_email, "--redirect"])
-                    if r.returncode == 0: core.ok(f"SSL certificate issued for {domain}.")
-                    else: core.err(f"Certbot failed: {r.stderr}")
+                    certs.issue_certificate(domain, le_email, server)
                     
                 success = True
                 

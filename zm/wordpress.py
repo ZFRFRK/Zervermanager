@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import certs
+
 import os
 import re
 from pathlib import Path
@@ -402,13 +404,6 @@ def wordpress_nginx_menu():
 
 #  Let's Encrypt SSL Site
 
-def _ensure_certbot(web_server="apache"):
-    plugin = "python3-certbot-apache" if web_server == "apache" else "python3-certbot-nginx"
-    if not (core.is_installed("certbot") and core.is_installed(plugin)):
-        core.info("Installing Certbot...")
-        core.run_live(["apt-get", "install", "-y", "certbot", plugin])
-
-
 def create_apache_letsencrypt_site():
     core.menu_header("Create Let's Encrypt SSL Site (Apache)")
     domain = core.ask_domain()
@@ -423,19 +418,8 @@ def create_apache_letsencrypt_site():
     apache_mod.write_vhost(domain, content)
     apache_mod.enable_site(domain)
     apache_mod.reload_apache()
-    _ensure_certbot("apache")
-    core.step("Running Certbot...")
-    r = core.run(["certbot", "--apache", "-d", domain, "-d", f"www.{domain}",
-             "--non-interactive", "--agree-tos", "-m", email, "--redirect"])
-    if r.returncode == 0:
-        core.ok(f"SSL certificate issued for {domain}.")
-        core.ok(f"Site: https://{domain}")
-        core.run(["systemctl", "enable", "certbot.timer"])
-        core.ok("Auto-renewal enabled via certbot.timer.")
-    else:
-        core.warn("Certbot failed. Make sure the domain points to this server's public IP.")
-        core.warn("The HTTP site is still active at http://" + domain)
-        if r.stderr: print(f"  {C.DIM}{r.stderr.strip()}{C.RESET}")
+    if not certs.issue_certificate(domain, email, "apache"):
+        core.warn(f"The HTTP site is still active at http://{domain}")
     sitemeta.save_site_meta(domain, "letsencrypt", docroot, web_server="apache", dns=False)
     input("\n  Press Enter to continue...")
 
@@ -454,19 +438,8 @@ def create_nginx_letsencrypt_site():
     nginx.write_nginx_vhost(domain, content)
     nginx.nginx_enable_site(domain)
     nginx.reload_nginx()
-    _ensure_certbot("nginx")
-    core.step("Running Certbot...")
-    r = core.run(["certbot", "--nginx", "-d", domain, "-d", f"www.{domain}",
-             "--non-interactive", "--agree-tos", "-m", email, "--redirect"])
-    if r.returncode == 0:
-        core.ok(f"SSL certificate issued for {domain}.")
-        core.ok(f"Site: https://{domain}")
-        core.run(["systemctl", "enable", "certbot.timer"])
-        core.ok("Auto-renewal enabled via certbot.timer.")
-    else:
-        core.warn("Certbot failed. Make sure the domain points to this server's public IP.")
-        core.warn("The HTTP site is still active at http://" + domain)
-        if r.stderr: print(f"  {C.DIM}{r.stderr.strip()}{C.RESET}")
+    if not certs.issue_certificate(domain, email, "nginx"):
+        core.warn(f"The HTTP site is still active at http://{domain}")
     sitemeta.save_site_meta(domain, "letsencrypt", docroot, web_server="nginx", dns=False)
     input("\n  Press Enter to continue...")
 
@@ -486,8 +459,10 @@ def letsencrypt_apache_menu():
         if choice == "1":   create_apache_letsencrypt_site()
         elif choice == "2":
             core.step("Renewing all certificates...")
-            r = core.run(["certbot", "renew"])
-            core.ok("Renewal complete.") if r.returncode == 0 else core.err("Renewal failed.")
+            if certs.renew_certificates():
+                core.ok("Renewal complete.")
+            else:
+                core.err("Renewal failed.")
             input("\n  Press Enter to continue...")
         elif choice == "3": apache_sites.delete_apache_site()
         elif choice == "4": apache_sites.list_apache_sites()
@@ -510,8 +485,10 @@ def letsencrypt_nginx_menu():
         if choice == "1":   create_nginx_letsencrypt_site()
         elif choice == "2":
             core.step("Renewing all certificates...")
-            r = core.run(["certbot", "renew"])
-            core.ok("Renewal complete.") if r.returncode == 0 else core.err("Renewal failed.")
+            if certs.renew_certificates():
+                core.ok("Renewal complete.")
+            else:
+                core.err("Renewal failed.")
             input("\n  Press Enter to continue...")
         elif choice == "3": nginx.delete_nginx_site()
         elif choice == "4": nginx.list_nginx_sites()
@@ -534,7 +511,7 @@ def apache_site_menu():
         print("3. WordPress Site")
         print("4. Reverse Proxy Site")
         print("5. Static Site (No DNS)")
-        print("6. Let's Encrypt SSL Site {WIP}")
+        print("6. Let's Encrypt SSL Site")
         print("0. Back")
 
         choice = input("  \nChoice: ").strip()

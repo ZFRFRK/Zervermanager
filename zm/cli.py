@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+from . import constants
+
+from . import certs
+
+from . import auth
+
+import getpass
+
 import os
 import sys
 
@@ -20,7 +28,58 @@ from .constants import C
 
 #  Entry point
 
+COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup")
+
+
+def run_command(args: list) -> int:
+    """passwd, cert and backup. Returns the exit status."""
+    command, rest = args[0], [a for a in args[1:] if a != "--dry-run"]
+    if command == "passwd":
+        return set_password(remove=rest == ["--remove"])
+    if command == "cert":
+        if rest == ["renew"]:
+            return 0 if certs.renew_certificates() else 1
+        apache = "--apache" in rest
+        rest = [a for a in rest if a != "--apache"]
+        if len(rest) == 2:
+            return 0 if certs.issue_certificate(*rest, "apache" if apache else "nginx") else 1
+        print("Usage: cert DOMAIN EMAIL [--apache]  |  cert renew")
+        return 2
+    if not rest:
+        return 0 if backups.run_backup() else 1
+    if rest == ["list"]:
+        for name in backups.list_backups():
+            print(name)
+        return 0
+    if len(rest) == 2 and rest[0] == "restore":
+        return 0 if backups.extract_backup(rest[1]) else 1
+    print("Usage: backup  |  backup list  |  backup restore NAME")
+    return 2
+
+
+def set_password(remove: bool = False) -> int:
+    if remove:
+        config = auth._load_auth_config()
+        config.pop("admin", None)
+        if not core.DRY_RUN:
+            auth._save_auth_config(config)
+        core.ok("Web UI password removed.")
+        return 0
+    first = getpass.getpass("  New web UI password (user 'admin'): ")
+    if len(first) < 8 or first != getpass.getpass("  Repeat it: "):
+        core.err("Passwords must match and have at least 8 characters.")
+        return 1
+    if not core.DRY_RUN:
+        auth.auth_reset(first)
+    core.ok("Password set. Restart the web UI if it is running.")
+    return 0
+
+
 def main():
+
+    if sys.argv[1:2] in (["version"], ["--version"]):
+        print(f"Zervermanager {constants.SCRIPT_VERSION}")
+        return
 
     # CLI flags (parsed before root check so --help-style works too)
     if "--dry-run" in sys.argv:
@@ -38,9 +97,12 @@ def main():
             ui.show_splash()
         terms.require_terms()
 
-    elif any(a in ("snapshot", "audit", "doctor", "safe-mode") for a in sys.argv[1:2]):
+    elif any(a in COMMANDS for a in sys.argv[1:2]):
         print("This script must be run as root on Linux. Use sudo.")
         sys.exit(1)
+
+    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup"):
+        sys.exit(run_command(sys.argv[1:]))
 
     # snapshot CLI
     if len(sys.argv) >= 2 and sys.argv[1] == "snapshot":

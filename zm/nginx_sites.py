@@ -769,7 +769,7 @@ def nginx_site_menu():
         print("3. WordPress Site")
         print("4. Reverse Proxy Site")
         print("5. Static Site (No DNS)")
-        print("6. Let's Encrypt SSL Site {WIP}")
+        print("6. Let's Encrypt SSL Site")
         print("0. Back")
 
         choice = input("  \nChoice: ").strip()
