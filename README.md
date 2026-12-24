@@ -1,3 +1,5 @@
+<div align="center">
+
 # Zervermanager
 
 A server setup and management tool for Debian, with a terminal menu and a browser-based interface.
