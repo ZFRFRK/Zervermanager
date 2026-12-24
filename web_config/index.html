@@ -2,15 +2,14 @@
 <html lang="en">
 <head>
     <script>try{var d=document.documentElement,t=localStorage.getItem("zm-theme2")||"hypr";d.dataset.theme=t;if(localStorage.getItem("zm-motion")==="reduce"){d.classList.add("zx-nosplash")}else{d.classList.add("zx-boot");setTimeout(function(){d.classList.remove("zx-boot")},3600)}}catch(e){}</script>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <script>try{if(localStorage.getItem("zm-motion")==="reduce")document.documentElement.dataset.motion="reduce"}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Zervermanager</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=65">
+    <link rel="preload" href="fonts/JetBrainsMonoNerdFont-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/JetBrainsMonoNerdFont-Medium.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/JetBrainsMonoNerdFont-Bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css?v=69">
 </head>
 <body>
     <div id="zx-splash" role="status" aria-live="polite" aria-label="Loading Zervermanager">
@@ -129,12 +128,12 @@
                     </div>
                 </div>
                 <div class="top-bar-services waybar-center">
-                    <span class="top-bar-svc" id="tb-apache2"><span class="svc-pip"></span><span class="svc-txt">Apache</span></span>
-                    <span class="top-bar-svc" id="tb-nginx"><span class="svc-pip"></span><span class="svc-txt">Nginx</span></span>
-                    <span class="top-bar-svc" id="tb-bind9"><span class="svc-pip"></span><span class="svc-txt">BIND</span></span>
-                    <span class="top-bar-svc" id="tb-mariadb"><span class="svc-pip"></span><span class="svc-txt">MariaDB</span></span>
-                    <span class="top-bar-svc" id="tb-postfix"><span class="svc-pip"></span><span class="svc-txt">Postfix</span></span>
-                    <span class="top-bar-svc" id="tb-ufw"><span class="svc-pip"></span><span class="svc-txt">UFW</span></span>
+                    <span class="top-bar-svc" id="tb-apache2" role="button" tabindex="0" title="Apache: status" aria-label="Apache: status"><span class="svc-pip"></span><span class="svc-txt">Apache</span></span>
+                    <span class="top-bar-svc" id="tb-nginx" role="button" tabindex="0" title="Nginx: status" aria-label="Nginx: status"><span class="svc-pip"></span><span class="svc-txt">Nginx</span></span>
+                    <span class="top-bar-svc" id="tb-bind9" role="button" tabindex="0" title="BIND: status" aria-label="BIND: status"><span class="svc-pip"></span><span class="svc-txt">BIND</span></span>
+                    <span class="top-bar-svc" id="tb-mariadb" role="button" tabindex="0" title="MariaDB: status" aria-label="MariaDB: status"><span class="svc-pip"></span><span class="svc-txt">MariaDB</span></span>
+                    <span class="top-bar-svc" id="tb-postfix" role="button" tabindex="0" title="Postfix: status" aria-label="Postfix: status"><span class="svc-pip"></span><span class="svc-txt">Postfix</span></span>
+                    <span class="top-bar-svc" id="tb-ufw" role="button" tabindex="0" title="UFW: status" aria-label="UFW: status"><span class="svc-pip"></span><span class="svc-txt">UFW</span></span>
                 </div>
                 <div class="top-bar-actions waybar-right">
                     <!-- Clock module -->
@@ -180,16 +179,10 @@
                         <h2>Server overview</h2>
                         <p>Live health of core services and system resources on <span id="os-val">Debian GNU/Linux</span>.</p>
                     </div>
-                    <!-- WIP-PHONE-ACCESS: feature paused, not yet phone-verified -->
-                    <button type="button" class="hdr-phone" onclick="openPhoneAccess()" title="Connect from phone (WIP — does not yet work from phones)">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><line x1="11" y1="19" x2="13" y2="19"></line></svg>
-                        <span>Connect from phone</span>
-                        <span class="wip-mini">WIP</span>
-                    </button>
                 </div>
                 
                 <nav class="hy-launch" aria-label="Quick launch">
-                    <button type="button" class="hy-key" onclick="switchPage('makesite')"><kbd>g</kbd><kbd>s</kbd><span>New site</span></button>
+                    <button type="button" class="hy-key" onclick="switchPage('makesite')"><kbd>g</kbd><kbd>s</kbd><span>Create site</span></button>
                     <button type="button" class="hy-key" onclick="switchPage('managesites')"><kbd>g</kbd><kbd>m</kbd><span>Sites</span></button>
                     <button type="button" class="hy-key" onclick="switchPage('dns')"><kbd>g</kbd><kbd>z</kbd><span>DNS zones</span></button>
                     <button type="button" class="hy-key" onclick="switchPage('mariadb')"><kbd>g</kbd><kbd>b</kbd><span>MariaDB</span></button>
@@ -750,10 +743,10 @@
 
             <!-- Modify Site Modal -->
             <div id="modify-site-modal" class="modal-overlay">
-                <div class="modal-box">
+                <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modify-site-title" tabindex="-1">
                     <div class="modal-header">
                         <h3 id="modify-site-title">Modify site</h3>
-                        <button class="modal-close" onclick="closeModifyModal()">&times;</button>
+                        <button type="button" class="modal-close" onclick="closeModifyModal()" aria-label="Close modify site dialog">&times;</button>
                     </div>
 
                     <div class="content-tabs">
@@ -781,7 +774,7 @@
                                 <label>New database password</label>
                                 <input type="password" class="form-control" name="db_pass" required autocomplete="new-password">
                             </div>
-                            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:24px">Updates MariaDB and syncs the password in <code>wp-config.php</code> or <code>index.php</code> automatically.</p>
+                            <p style="font-size:var(--text-body);color:var(--text-muted);margin-bottom:24px">Updates MariaDB and syncs the password in <code>wp-config.php</code> or <code>index.php</code> automatically.</p>
                             <button type="submit" class="btn btn-primary">Update password</button>
                         </form>
                     </div>
@@ -924,7 +917,7 @@
                             </div>
                             <div class="btn-row">
                                 <button type="submit" class="btn btn-primary">Install mail server</button>
-                                <button type="button" class="btn btn-danger-ghost" onclick="submitCustomAction(this, '/api/uninstall/mail')">Uninstall mail server</button>
+                                <button type="button" class="btn btn-danger-ghost" onclick="uninstallService(this, '/api/uninstall/mail', 'services-term')">Uninstall mail server</button>
                             </div>
                         </form>
 
@@ -941,7 +934,7 @@
                              was blocked by the install form's "Primary Mail Domain is required" check. -->
                         <section class="mail-accounts" id="mail-accounts">
                             <div class="mail-accounts-head">
-                                <h4>Mail accounts</h4>
+                                <h3 class="subhead">Mail accounts</h3>
                                 <span class="mail-domain-chip" id="mail-domain-chip" hidden></span>
                             </div>
                             <p class="mail-accounts-note" id="mail-accounts-note" hidden></p>
@@ -970,12 +963,12 @@
                             <p class="mb-4 text-muted">Installs vsftpd and configures user isolation.</p>
                             <div class="btn-row mb-4">
                                 <button type="submit" class="btn btn-primary">Install FTP server</button>
-                                <button type="button" class="btn btn-danger-ghost" onclick="submitCustomAction(this, '/api/uninstall/ftp')">Uninstall FTP server</button>
+                                <button type="button" class="btn btn-danger-ghost" onclick="uninstallService(this, '/api/uninstall/ftp', 'services-term')">Uninstall FTP server</button>
                             </div>
                             
                             <hr style="border-color: var(--border); margin: 20px 0;">
                             
-                            <h4>Add FTP user</h4>
+                            <h3 class="subhead">Add FTP user</h3>
                             <div class="form-group mt-4">
                                 <label>Username</label>
                                 <input type="text" class="form-control" name="username">
@@ -993,7 +986,7 @@
                             <p class="mb-4 text-muted">Installs phpMyAdmin and configures it securely under a random alias or subdomain.</p>
                             <div class="btn-row">
                                 <button type="submit" class="btn btn-primary">Install phpMyAdmin</button>
-                                <button type="button" class="btn btn-danger-ghost" onclick="submitCustomAction(this, '/api/uninstall/pma')">Uninstall phpMyAdmin</button>
+                                <button type="button" class="btn btn-danger-ghost" onclick="uninstallService(this, '/api/uninstall/pma', 'services-term')">Uninstall phpMyAdmin</button>
                             </div>
                         </form>
                     </div>
@@ -1003,12 +996,12 @@
                             <p class="mb-4 text-muted">Installs Samba for Windows file sharing.</p>
                             <div class="btn-row mb-4">
                                 <button type="submit" class="btn btn-primary">Install Samba server</button>
-                                <button type="button" class="btn btn-danger-ghost" onclick="submitCustomAction(this, '/api/uninstall/samba')">Uninstall Samba server</button>
+                                <button type="button" class="btn btn-danger-ghost" onclick="uninstallService(this, '/api/uninstall/samba', 'services-term')">Uninstall Samba server</button>
                             </div>
 
                             <hr style="border-color: var(--border); margin: 20px 0;">
                             
-                            <h4>Add Samba share</h4>
+                            <h3 class="subhead">Add Samba share</h3>
                             <div class="form-group mt-4">
                                 <label>Share name</label>
                                 <input type="text" class="form-control" name="share_name">
@@ -1396,13 +1389,13 @@
                     <div id="tab-docker-containers" class="tab-pane active">
                         <div class="card" style="padding:0; overflow:visible;">
                             <div style="display:flex; justify-content:space-between; align-items:center; padding:20px 24px; border-bottom:1px solid var(--border);">
-                                <h3 style="margin:0; padding:0; border:none; font-size:0.95rem;">Running containers</h3>
+                                <h3 style="margin:0; padding:0; border:none; font-size:var(--text-title);">Running containers</h3>
                                 <div style="display:flex; gap:8px; align-items:center;">
                                     <button class="btn-sm" onclick="loadDocker()">
                                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                         Refresh
                                     </button>
-                                    <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="display:inline-block;">
+                                    <form onsubmit="submitDockerPrune(event)" style="display:inline-block;">
                                         <input type="hidden" name="action" value="prune">
                                         <button type="submit" class="btn-sm" style="color:var(--danger); border-color:rgba(244,63,94,0.3);">
                                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -1470,7 +1463,7 @@
                             <!-- Portainer -->
                             <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
                                 <h3>Portainer</h3>
-                                <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Docker Web UI. Runs on port 9443. Optionally proxy it through a domain.</p>
+                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Docker Web UI. Runs on port 9443. Optionally proxy it through a domain.</p>
                                 <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
                                     <input type="hidden" name="action" value="oneclick">
                                     <input type="hidden" name="service" value="1">
@@ -1486,7 +1479,7 @@
                             <!-- Redis -->
                             <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
                                 <h3>Redis</h3>
-                                <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">In-memory data store. Reachable by other containers at <code>redis:6379</code>.</p>
+                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">In-memory data store. Reachable by other containers at <code>redis:6379</code>.</p>
                                 <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
                                     <input type="hidden" name="action" value="oneclick">
                                     <input type="hidden" name="service" value="2">
@@ -1498,7 +1491,7 @@
                             <!-- PostgreSQL -->
                             <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
                                 <h3>PostgreSQL</h3>
-                                <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Relational database. Reachable by other containers at <code>postgres:5432</code>.</p>
+                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Relational database. Reachable by other containers at <code>postgres:5432</code>.</p>
                                 <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
                                     <input type="hidden" name="action" value="oneclick">
                                     <input type="hidden" name="service" value="3">
@@ -1535,12 +1528,12 @@
                         <li><strong>Network</strong>: View and apply static IP settings.</li>
                     </ul>
                     <p style="margin-bottom: 24px;">
-                        <button class="btn btn-primary" onclick="openVideo()" style="padding: 10px 20px; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 8px;">
+                        <button class="btn btn-primary" onclick="openVideo()" style="padding: 10px 20px; font-size: var(--text-label); display: inline-flex; align-items: center; gap: 8px;">
                             <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M4 4l12 6-12 6z"/></svg>
                             Watch tutorial
                         </button>
                     </p>
-                    <p style="color: var(--text-dim); font-size: 0.9em;">
+                    <p style="color: var(--text-dim); font-size: var(--text-body);">
                         <strong>Tip:</strong> Press <kbd>?</kbd> at any time to view keyboard navigation shortcuts.
                     </p>
                 </div>
@@ -1549,7 +1542,7 @@
         </main>
     </div>
     <script src="qr.js?v=1"></script>
-    <script src="app.js?v=21"></script>
+    <script src="app.js?v=23"></script>
     <script src="fx.js?v=12"></script>
     <script src="motion.js?v=17"></script>
     <script src="makesite.js?v=4"></script>
@@ -1557,8 +1550,8 @@
 
     <!-- ── Keyboard Shortcuts Overlay ── -->
     <div class="kbd-overlay" id="kbd-overlay" onclick="closeKbdOverlay()">
-        <div class="kbd-panel" onclick="event.stopPropagation()">
-            <div class="kbd-panel-title">
+        <div class="kbd-panel" role="dialog" aria-modal="true" aria-labelledby="kbd-panel-title" tabindex="-1" onclick="event.stopPropagation()">
+            <div class="kbd-panel-title" id="kbd-panel-title">
                 Keyboard Shortcuts
                 <span>press <kbd>Esc</kbd> to close</span>
             </div>
@@ -1588,7 +1581,7 @@
 
     <!-- ── Custom Confirm / Alert Modal ── -->
     <div class="modal-overlay" id="dialog-overlay" onclick="dialogOverlayClick(event)">
-        <div class="modal-box dialog-box" id="dialog-box" onclick="event.stopPropagation()">
+        <div class="modal-box dialog-box" id="dialog-box" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-msg" tabindex="-1" onclick="event.stopPropagation()">
             <!-- Icon -->
             <div class="dialog-icon" id="dialog-icon">
                 <svg id="dialog-icon-warn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -1606,8 +1599,8 @@
                 </div>
             </div>
             <div class="dialog-footer" id="dialog-footer">
-                <button class="btn btn-ghost" id="dialog-cancel-btn" onclick="dialogCancel()">Cancel</button>
-                <button class="btn btn-danger" id="dialog-ok-btn" onclick="dialogOk()">Delete</button>
+                <button type="button" class="btn btn-ghost" id="dialog-cancel-btn" onclick="dialogCancel()">Cancel</button>
+                <button type="button" class="btn btn-danger" id="dialog-ok-btn" onclick="dialogOk()">Delete</button>
             </div>
         </div>
     </div>
@@ -1615,13 +1608,13 @@
 
     <!-- ── Connect from phone ── -->
     <div class="modal-overlay" id="phone-overlay" onclick="closePhoneAccess()">
-        <div class="modal-box phone-box" role="dialog" aria-label="Connect from your phone" onclick="event.stopPropagation()">
+        <div class="modal-box phone-box" role="dialog" aria-modal="true" aria-labelledby="phone-title" tabindex="-1" onclick="event.stopPropagation()">
             <div class="phone-head">
                 <div>
-                    <div class="phone-title">Connect from your phone</div>
+                    <div class="phone-title" id="phone-title">Connect from your phone</div>
                     <div class="phone-sub">Scan the QR or type the address — the phone needs only its browser.</div>
                 </div>
-                <button class="phone-close" onclick="closePhoneAccess()" aria-label="Close">✕</button>
+                <button type="button" class="phone-close" onclick="closePhoneAccess()" aria-label="Close connect from phone dialog">✕</button>
             </div>
             <div class="phone-body">
                 <!-- WIP-PHONE-ACCESS: feature paused, not yet phone-verified -->
@@ -1641,8 +1634,8 @@
 
     <!-- ── Video Overlay ── -->
     <div class="video-overlay" id="video-overlay" onclick="closeVideo()">
-        <div class="video-container" onclick="event.stopPropagation()">
-            <button class="close-video-btn" onclick="closeVideo()">✖</button>
+        <div class="video-container" role="dialog" aria-modal="true" aria-label="Tutorial video" tabindex="-1" onclick="event.stopPropagation()">
+            <button type="button" class="close-video-btn" onclick="closeVideo()" aria-label="Close tutorial video">✖</button>
             <video id="tutorial-video" controls>
                 <source src="video.mp4" type="video/mp4">
                 Your browser does not support the video tag.

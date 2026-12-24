@@ -24,45 +24,46 @@ colors:
   selected-ink: "oklch(.26 .09 295)"
 typography:
   display:
-    fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "clamp(2rem, 2.8vw, 2.6rem)"
-    fontWeight: 650
-    lineHeight: 1.04
-    letterSpacing: "-0.035em"
-  headline:
-    fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "clamp(1.7rem, 2.2vw, 2.15rem)"
-    fontWeight: 650
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "clamp(1.75rem, 2.6vw, 2.25rem)"
+    fontWeight: 700
     lineHeight: 1.1
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "clamp(1.5rem, 2.2vw, 1.875rem)"
+    fontWeight: 700
+    lineHeight: 1.16
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "1rem"
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "1.125rem"
     fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "-0.01em"
+    lineHeight: 1.35
+    letterSpacing: "0"
   body:
-    fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "0.86rem"
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.6
-    letterSpacing: "-0.006em"
+    lineHeight: 1.65
+    letterSpacing: "0"
   label:
-    fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "0.72rem"
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.4
-    letterSpacing: "0.01em"
+    letterSpacing: "0"
   mono-label:
-    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', 'Nerd Symbols', ui-monospace, SFMono-Regular, Consolas, monospace"
-    fontSize: "0.68rem"
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.4
-    letterSpacing: "0.1em"
+    letterSpacing: "0.08em"
   serif-accent:
-    fontFamily: "'Instrument Serif', 'Iowan Old Style', Georgia, serif"
+    fontFamily: "'JetBrainsMono Nerd Font', 'JetBrainsMono NF', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace"
     fontSize: "1.12em"
     fontWeight: 400
+    fontStyle: "italic"
     lineHeight: 1
     letterSpacing: "-0.01em"
 rounded:
@@ -150,7 +151,7 @@ Flat dark is the primary system: a charcoal-slate foundation with depth built fr
 **Key Characteristics:**
 - Charcoal-slate surfaces stepped by lightness, never by drop shadow.
 - One interactive signal: Signal Blue for actions, Relay Violet for secondary selection, Ice Cyan for small highlights and status glints.
-- Inter for reading and UI; JetBrainsMono Nerd Font for machine labels, metrics, and terminals; Instrument Serif italic only as a brand accent.
+- JetBrainsMono Nerd Font for every text role; italic stays an accent only.
 - Compact 80% presentation zoom with 12px tiling gaps; 22px card radius against 8px control radius.
 - Keyboard-first operation with `g`-prefixed shortcuts, a command palette, and a waybar that always shows where you are.
 
@@ -195,21 +196,21 @@ A charcoal-slate foundation with one blue interactive signal, a violet secondary
 **The Theme Parity Rule.** `data-theme="glass"` changes surfaces, backdrop, and blur only. Accent roles, semantic colors, typography, radii, and layout stay identical between the flat dark default and the frosted alternate.
 
 ## Typography
-**Display / Body / Label-Mono Fonts:** Inter for reading and interface copy, JetBrainsMono Nerd Font for machine-ish labels, metrics, and terminals, and Instrument Serif (italic) strictly as a brand accent. Inter carries a tight negative tracking (`-0.006em` base, `-0.035em` on headings) and optical sizing; mono is never used for prose.
+**One Family, Three Voices:** JetBrainsMono Nerd Font (self-hosted WOFF2 in `web_config/fonts/`) carries every role in Regular 400, Medium 500, Bold 700, and Italic 400. There is no second family: prose uses 400, UI labels 500, headings and key emphasis 700, and italic remains a narrow accent. Tracking stays `0` through normal UI and only goes negative on display and headline sizes.
 
 ### Hierarchy
-- **Display** (650, `clamp(2rem, 2.8vw, 2.6rem)`, 1.04, `-0.035em`): Dashboard hero title only, with the final word optionally set in italic serif.
-- **Headline** (650, `clamp(1.7rem, 2.2vw, 2.15rem)`, 1.1, `-0.035em`): Page titles inside `.page-header`; gradient white-to-blue text in the default theme, solid white inside the glass hero.
-- **Title** (600, `1rem`, 1.3, `-0.01em`): Card headings, modal and dialog titles, section headings.
-- **Body** (400, `0.86rem`, 1.6, `-0.006em`): Paragraphs, descriptions, form values; measure capped at `62ch` for page subtitles.
-- **Label** (500, `0.72–0.8rem`, 1.4): Buttons, nav rows, form labels, tabs, table headers — all UI sans, not mono.
-- **Mono label** (500, `0.68rem`, 1.4, `0.1em` tracking, uppercase where noted): Eyebrows, section heads, badges, table headers, timestamps, metrics, keycap hints, and the waybar clock.
-- **Serif accent** (400 italic, `1.12em`, `-0.01em`): The final word of page titles and the splash wordmark ("Zerver*manager*"); never body copy.
+- **Display** (700, `clamp(1.75rem, 2.6vw, 2.25rem)`, 1.1, `-0.025em`): Dashboard hero title only, with the final word optionally set in italic mono.
+- **Headline** (700, `clamp(1.5rem, 2.2vw, 1.875rem)`, 1.16, `-0.02em`): Page titles inside `.page-header`; gradient white-to-blue text in the default theme, solid white inside the glass hero.
+- **Title** (600, `1.125rem`, 1.35, `0`): Card headings, modal and dialog titles, section headings.
+- **Body** (400, `0.9375rem`, 1.65, `0`): Paragraphs, descriptions, form values; measure capped at `62ch` for page subtitles.
+- **Label** (500, `0.875rem`, 1.4, `0`): Buttons, nav rows, form labels, tabs, table headers.
+- **Mono label** (500, `0.875rem`, 1.4, `0.08em` tracking, uppercase where noted): Eyebrows, section heads, badges, table headers, timestamps, metrics, keycap hints, and the waybar clock.
+- **Italic accent** (400 italic, `1.12em`, `-0.01em`): The final word of page titles and the splash wordmark ("Zerver*manager*"); never body copy.
 
 ### Named Rules
-**The Reading/Machine Split Rule.** Inter speaks to the operator; JetBrainsMono Nerd speaks about the machine. Code, terminal output, metrics, keycaps, timestamps, and section labels use mono; buttons, forms, nav, and prose stay in Inter.
+**The Reading/Machine Voice Rule.** One face speaks both roles: prose and controls use Regular/Medium with ligatures disabled, while code, terminal output, metrics, keycaps, timestamps, and section labels use mono-contextual ligatures and tabular numerals where values align.
 
-**The Serif Accent Rule.** Instrument Serif appears only as an italic accent on the last word of a title or the splash wordmark. It is seasoning, not a second heading face.
+**The Italic Accent Rule.** Italic JetBrainsMono Nerd Font appears only on the last word of a title or the splash wordmark. It is seasoning, never a second heading face.
 
 ## Layout
 The shell is a tiling surface: a 244px sidebar (68px collapsed) beside a scrolling main column, with 12px outer padding and 12px gaps at desktop. The whole document is presented at 80% zoom (`--ui-zoom: .8`) for compact infrastructure density, and viewport-height math uses `dvh` with a `vh` fallback. Content columns cap at `1120px` (`--content-w`); `.page-section` may widen to `min(1280px, 100%)`.
@@ -270,24 +271,24 @@ Borders are 1px solid slate (`--border` #293345), lifting to `--border-light` (#
 
 **Tabs and segmented controls.** Tabs live in a dark recessed track (`rgba(0,0,0,.28)`) with a 14px radius and 6px padding. The active tab is the lavender Selected Pill with Selected Ink, a violet caption for `data-sub`, and a soft shadow; inactive tabs are muted and lift to text on hover. Create site uses a five-card stack picker (icon, label, mono caption, 64px minimum height); other workspace pages use captioned tab cards in a tidy two-column grid. Segmented filters follow the same pill logic at 12px/4px.
 
-**Badges and status.** Badges are quiet: UI font, 0.72rem, 500–600 weight, a 6px currentColor dot, 3px/10px padding, 999px radius, and a 10% semantic tint with a 30% semantic hairline. Running is jade, stopped is rose, warning is amber, loading is dim with a pulse. Status text in tables uses a 7px glowing dot and matches the semantic color.
+**Badges and status.** Badges are quiet: 0.875rem, 500–600 weight, a 6px currentColor dot, 3px/10px padding, 999px radius, and a 10% semantic tint with a 30% semantic hairline. Running is jade, stopped is rose, warning is amber, loading is dim with a pulse. Status text in tables uses a 7px glowing dot and matches the semantic color.
 
 **Modals, dialogs, toasts.** Scrims are `rgba(5,4,10,.72)` without blur. Boxes float in Float at 94%, with an 18px radius, `rgb(255 255 255 / .135)` hairline, 22px padding, and the floating-layer shadow; titles are 1rem/600, close buttons 28px ghost squares. Toasts are 12px-radius floating cards in the bottom-left container, stacked to a maximum of three, auto-dismissing after 4s with a draining progress bar and a shallow arc entrance. Focus and selection states stay in Signal Blue.
 
 **Terminal and web terminal.** Both use the mono face on a near-black recessed well with a hairline border and 12px radius. Output terminals (`.terminal`) sit inside workspace panes with a translucent header bar showing Copy/Clear; the dedicated Terminal page uses a 22px card with a title bar, status dot, chip actions, a scrollable `--bg-input` well, and a blinking cyan block caret that stops when motion is reduced. All output is real command output; the pane never simulates results.
 
 **Signature components.**
-- **Dashboard hero:** a 26px-radius gradient card (violet/blue radial light over `--glass` + Surface), a mono cyan eyebrow with an 18×2px cyan-to-violet rule, a display title whose last word is italic serif, and a "Connect from phone" chip.
+- **Dashboard hero:** a 26px-radius gradient card (violet/blue radial light over `--glass` + Surface), a mono cyan eyebrow with an 18×2px cyan-to-violet rule, a display title whose last word is italic mono, and a "Connect from phone" chip.
 - **Quick-launch chips:** 999px pills in a horizontal scrolling strip; each shows a selection label and cyan mono keycap hints (`g d`, `g s`, …).
 - **Create site plan card:** a 22px `--glass` card showing a mono eyebrow, a readiness pill (amber until ready, jade once ready), a gradient progress meter, and key/value rows with mono keys.
 - **Command palette and shortcut help:** floating Float panels matching dialog geometry, with blue focus, violet selection highlights, and mono keycaps.
-- **Splash screen:** a fixed near-black gradient intro with a 92px ring (cyan → violet → blue conic), a 64px gradient "Z" mark, the `Zerver` + italic serif `manager` wordmark, and a 190px gradient load bar; it exits with a circular iris reveal and is skipped when motion is reduced.
+- **Splash screen:** a fixed near-black gradient intro with a 92px ring (cyan → violet → blue conic), a 64px gradient "Z" mark, the `Zerver` + italic mono `manager` wordmark, and a 190px gradient load bar; it exits with a circular iris reveal and is skipped when motion is reduced.
 
 ## Do's and Don'ts
 ### Do:
 - **Do** build depth with the slate ladder: Void #090b10 for the backdrop, Base #0b0d12 for main content, Surface #121722 for cards, Elevated #1a2230, and Float #232c3d for overlays.
 - **Do** keep Signal Blue #33a6ff as the single interactive accent, hover #5db5ff, Relay Violet #8b72f8 for secondary selection/gradients, and Ice Cyan #55d6e8 only for small highlights.
-- **Do** use Inter for reading and UI copy and JetBrainsMono Nerd Font for code, terminal, metrics, keycaps, timestamps, and mono labels (0.68rem, 0.1em tracking on section labels).
+- **Do** use JetBrainsMono Nerd Font for every role: 0.9375rem body, 0.875rem labels and mono labels (0.08em tracking on section labels), and 400/500/700 weights plus italic as the only accent.
 - **Do** use 22px radius for cards, 8px for controls, 14px for nav rows, 18px for modals, and 999px for pills, keeping nested radii concentric (`inner = outer − padding`).
 - **Do** apply tabular numerals to metrics, badges, tables, timers, the clock, and toasts.
 - **Do** treat `data-theme="glass"` as a surface-only variant: frosted panels, blur, and a cooler blue/violet backdrop, with identical accents, type, radii, and semantics.
@@ -299,7 +300,7 @@ Borders are 1px solid slate (`--border` #293345), lifting to `--border-light` (#
 - **Don't** put gradients, glows, or `backdrop-filter` on primary buttons or resting cards; the primary button is solid Signal Blue, and gradients belong to the hero, title text, thin active borders, selection pills, meters, and splash.
 - **Don't** add backdrop blur to full-screen scrims or scanlines to terminals; both were deliberately removed for performance and readability.
 - **Don't** use shadows to separate resting cards; use hairlines, whitespace, or the next surface step.
-- **Don't** set prose or headings in mono, or use Instrument Serif outside the italic brand accent.
+- **Don't** introduce another type family, apply contextual ligatures to prose or headings, or use italic outside the brand accent.
 - **Don't** drift into the anti-references: card-everything layouts, glassmorphism in the default theme, oversized headings, excessive rounding, emoji icons, mixed icon styles, or decorative animation.
 - **Don't** wrap the mobile nav into a multi-line block or shrink touch targets below 44px at ≤600px; the sidebar is one horizontal strip and inputs stay 16px to avoid iOS zoom.
 - **Don't** rely on hue alone for state; pair semantic color with a label, dot, or icon as the components above do.

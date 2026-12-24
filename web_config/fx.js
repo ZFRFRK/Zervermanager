@@ -27,6 +27,8 @@
     const Z = () => { const b = document.body; return (b && b.offsetWidth) ? (b.getBoundingClientRect().width / b.offsetWidth) || 1 : 1; };
     const reduce = () => document.documentElement.dataset.motion === 'reduce';
     const typing = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const anyOverlayOpen = () => (typeof window.zmIsOverlayOpen === 'function' ? window.zmIsOverlayOpen()
+        : !!document.querySelector('.modal-overlay.open, .kbd-overlay.open, .video-overlay.open, .fx-pal-overlay.open'));
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const clamp = (n, a = 0, b = 100) => Math.min(b, Math.max(a, n));
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -857,7 +859,7 @@
         }
 
         function open() {
-            if (isOpen()) return;
+            if (isOpen() || anyOverlayOpen()) return;
             call('closeKbdOverlay');
             prevFocus = document.activeElement;
             items = buildItems();
@@ -904,10 +906,12 @@
         });
 
         window.addEventListener('keydown', (e) => {
+            if (e.isComposing) return;
             if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+                if (!isOpen() && anyOverlayOpen()) return;
                 e.preventDefault();
                 if (isOpen()) { close(); } else { open(); }
-            } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target) && !isOpen()) {
+            } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target) && !isOpen() && !anyOverlayOpen()) {
                 e.preventDefault();
                 open();
             }
@@ -932,7 +936,8 @@
         });
         let t = 0;
         document.addEventListener('keydown', (e) => {
-            if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.isComposing || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (anyOverlayOpen()) return;
             if (e.key === 'g') {
                 document.body.classList.add('fx-gmode');
                 clearTimeout(t);
@@ -1121,6 +1126,7 @@
         // Ctrl/⌘ + Enter submits the form you're in
         page.addEventListener('keydown', (e) => {
             if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+            if (anyOverlayOpen()) return;
             const form = e.target.closest && e.target.closest('form');
             if (form && typeof form.requestSubmit === 'function') { e.preventDefault(); form.requestSubmit(); }
         });

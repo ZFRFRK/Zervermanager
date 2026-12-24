@@ -41,6 +41,11 @@ def _load_servermanager():
     )
     mod = importlib.util.module_from_spec(spec)
     mod.__name__ = "zervermanager"   # prevent __main__ block from running
+    sys.modules[spec.name] = mod     # the entry module needs to find itself
+    sys.modules[spec.name] = mod     # the entry module needs to find itself
+    sys.modules[spec.name] = mod     # the entry module needs to find itself
+    sys.modules[spec.name] = mod     # the entry module needs to find itself
+    sys.modules[spec.name] = mod     # the entry module needs to find itself
     with patch("os.geteuid", return_value=0):
         spec.loader.exec_module(mod)
     return mod

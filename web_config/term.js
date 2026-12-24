@@ -377,6 +377,8 @@
     // stray keys on the terminal page land in the shell
     document.addEventListener('keydown', (e) => {
         if (!document.getElementById('page-terminal')?.classList.contains('active')) return;
+        if (e.isComposing) return;
+        if (typeof window.zmIsOverlayOpen === 'function' && window.zmIsOverlayOpen()) return;
         if (e.target === input || e.target.closest('input, textarea, select, button, [contenteditable]')) return;
         if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focusInput();
     });

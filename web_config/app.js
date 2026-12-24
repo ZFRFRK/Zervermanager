@@ -7,6 +7,111 @@
 let _dialogResolve = null;
 let _dlgToken = 0;
 
+// Shared modal controller: one stack drives focus trapping, Escape handling,
+// and focus restore for every overlay (confirm dialog, modify site, shortcuts,
+// phone, video). The command palette keeps its own controller in fx.js.
+const _zmModalStack = [];
+const _ZM_FOCUSABLE = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, object, embed, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+function zmIsEditableTarget(target) {
+    if (!target || typeof target.closest !== 'function') return false;
+    if (target.isContentEditable) return true;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || '')) return true;
+    return !!target.closest('[contenteditable="true"], [contenteditable=""]');
+}
+
+function zmIsOverlayOpen() {
+    return _zmModalStack.length > 0 ||
+        !!document.querySelector('.modal-overlay.open, .kbd-overlay.open, .video-overlay.open, .fx-pal-overlay.open');
+}
+
+function zmFocusable(root) {
+    if (!root) return [];
+    return Array.from(root.querySelectorAll(_ZM_FOCUSABLE)).filter(el => {
+        if (el.disabled || el.hidden || el.tabIndex < 0) return false;
+        if (el.getAttribute('aria-hidden') === 'true') return false;
+        return el.getClientRects().length > 0;
+    });
+}
+
+function zmOpenModal(overlay, options = {}) {
+    if (!overlay) return null;
+    const existing = _zmModalStack.find(m => m.overlay === overlay);
+    if (existing) return existing;
+    const record = {
+        overlay,
+        prevFocus: document.activeElement,
+        onEscape: typeof options.onEscape === 'function' ? options.onEscape : null,
+        returnFocus: options.returnFocus !== false,
+    };
+    overlay.classList.add('open');
+    _zmModalStack.push(record);
+
+    const focusInitial = () => {
+        if (_zmModalStack[_zmModalStack.length - 1] !== record || !overlay.classList.contains('open')) return;
+        let target = typeof options.initialFocus === 'function' ? options.initialFocus() : options.initialFocus;
+        if (!target || !target.isConnected || target.disabled) {
+            target = zmFocusable(overlay)[0] ||
+                overlay.querySelector('[role="dialog"], .modal-box, .kbd-panel, .video-container') || overlay;
+        }
+        if (!target) return;
+        if (!target.hasAttribute('tabindex') && target === overlay) target.setAttribute('tabindex', '-1');
+        if (typeof target.focus === 'function') target.focus({ preventScroll: true });
+    };
+    const delay = typeof options.focusDelay === 'number' ? options.focusDelay : 0;
+    setTimeout(focusInitial, delay);
+    return record;
+}
+
+function zmCloseModal(overlay, options = {}) {
+    const idx = _zmModalStack.findIndex(m => m.overlay === overlay);
+    if (idx < 0) return;
+    const record = _zmModalStack.splice(idx, 1)[0];
+    if (options.removeClass !== false) overlay.classList.remove('open');
+    if (record.returnFocus && record.prevFocus && record.prevFocus !== document.body &&
+        record.prevFocus.isConnected && typeof record.prevFocus.focus === 'function') {
+        record.prevFocus.focus({ preventScroll: true });
+    }
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    const top = _zmModalStack[_zmModalStack.length - 1];
+    if (!top) return;
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (top.onEscape) top.onEscape(e);
+        else zmCloseModal(top.overlay);
+        return;
+    }
+    if (e.key === 'Tab') {
+        const items = zmFocusable(top.overlay);
+        if (!items.length) {
+            e.preventDefault();
+            const fallback = top.overlay.querySelector('[role="dialog"], .modal-box, .kbd-panel, .video-container') || top.overlay;
+            if (fallback && typeof fallback.focus === 'function') {
+                if (!fallback.hasAttribute('tabindex')) fallback.setAttribute('tabindex', '-1');
+                fallback.focus({ preventScroll: true });
+            }
+            return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (!top.overlay.contains(active)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus({ preventScroll: true });
+        } else if (e.shiftKey && active === first) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus({ preventScroll: true });
+        }
+    }
+});
+
 // Where the dialog came from: the next open animates out of the trigger
 // (11. enter from the trigger / 12. exit to the trigger).
 const _dlgOrigin = { x: null, y: null };
@@ -16,6 +121,7 @@ document.addEventListener('pointerdown', e => {
 
 function _openDialog({ title, msg, okLabel = 'OK', okClass = 'danger-solid', hasCancel = true, extraText = null, isInfo = false }) {
     return new Promise(resolve => {
+        _dlgToken++;
         _dialogResolve = resolve;
         const overlay = document.getElementById('dialog-overlay');
         const box     = document.getElementById('dialog-box');
@@ -52,14 +158,17 @@ function _openDialog({ title, msg, okLabel = 'OK', okClass = 'danger-solid', has
             extraDiv.classList.add('hidden');
         }
 
-        overlay.classList.add('open');
         box.classList.remove('closing');
         if (_dlgOrigin.x !== null) {
             box.style.setProperty('--dlg-ox', Math.round(_dlgOrigin.x) + 'px');
             box.style.setProperty('--dlg-oy', Math.round(_dlgOrigin.y) + 'px');
         }
-        // Focus the primary action button
-        setTimeout(() => (hasCancel ? cancelBtn : okBtn).focus(), 80);
+        // Focus the safe action first (Cancel, or OK for alerts).
+        zmOpenModal(overlay, {
+            initialFocus: hasCancel ? cancelBtn : okBtn,
+            onEscape: dialogCancel,
+            focusDelay: 80,
+        });
     });
 }
 
@@ -69,6 +178,7 @@ function _closeDialog() {
     const token = ++_dlgToken;
     const overlay = document.getElementById('dialog-overlay');
     const box = document.getElementById('dialog-box');
+    zmCloseModal(overlay, { removeClass: false });
     if ((document.documentElement.dataset.motion === 'reduce')) {
         overlay.classList.remove('open');
         box.classList.remove('closing');
@@ -107,12 +217,9 @@ function dialogOverlayClick(e) {
     if (e.target === document.getElementById('dialog-overlay')) dialogCancel();
 }
 
-// Keyboard: Enter = OK, Escape = Cancel
-document.addEventListener('keydown', e => {
-    if (!document.getElementById('dialog-overlay').classList.contains('open')) return;
-    if (e.key === 'Enter')  { e.preventDefault(); dialogOk(); }
-    if (e.key === 'Escape') { e.preventDefault(); dialogCancel(); }
-});
+// Keyboard: Enter activates whichever button is focused (native button
+// behavior); Escape cancels. The shared modal controller handles Escape and
+// focus trapping, so Enter can never confirm over a focused Cancel button.
 
 /**
  * Show a confirmation dialog.
@@ -474,7 +581,7 @@ async function submitApiForm(event, endpoint, terminalId) {
         });
         escaped += '</span>'.repeat(openSpans);
 
-        term.innerHTML = '<span style="color:var(--text-muted);font-size:0.72rem">running...</span><br><br>' + escaped;
+        term.innerHTML = '<span style="color:var(--text-muted);font-size:var(--text-label)">running...</span><br><br>' + escaped;
         term.scrollTop = term.scrollHeight;
     }
 
@@ -588,6 +695,10 @@ async function fetchStatus() {
             const el = document.getElementById(id);
             if(!el) return;
             const s = st.toLowerCase();
+            const label = el.querySelector('.svc-txt')?.textContent?.trim() || serviceName || 'Service';
+            const state = s === 'running' ? 'running' : (s === 'stopped' ? 'stopped' : (s || 'unknown'));
+            el.title = label + ': ' + state;
+            el.setAttribute('aria-label', label + ': ' + state);
             el.className = 'top-bar-svc ' + (s === 'running' ? 'is-running' : (s === 'stopped' ? 'is-stopped' : 'is-warning'));
             
             if (serviceName) {
@@ -596,6 +707,12 @@ async function fetchStatus() {
                     switchPage('server');
                     const sel = document.getElementById('manage-service');
                     if (sel) sel.value = serviceName;
+                };
+                el.onkeydown = (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        el.click();
+                    }
                 };
             }
         };
@@ -803,7 +920,12 @@ async function fetchStatus() {
             const tbs = ['tb-apache2', 'tb-nginx', 'tb-bind9', 'tb-mariadb', 'tb-postfix', 'tb-ufw'];
             tbs.forEach(id => {
                 const el = document.getElementById(id);
-                if(el) el.className = 'top-bar-svc is-stopped';
+                if(el) {
+                    const label = el.querySelector('.svc-txt')?.textContent?.trim() || 'Service';
+                    el.className = 'top-bar-svc is-offline';
+                    el.title = label + ': offline';
+                    el.setAttribute('aria-label', label + ': offline');
+                }
             });
 
             // Offline fallback for hardware metrics
@@ -904,6 +1026,65 @@ function submitCustomAction(btn, endpoint) {
     submitApiForm(fakeEvent, endpoint, terminalId).finally(() => {
         btn.type = originalType;
     });
+}
+
+// Destructive service actions: confirm first, explain the consequences, and
+// submit through a dedicated empty form so unrelated install fields can't
+// block the uninstall flow.
+const UNINSTALL_ACTIONS = {
+    '/api/uninstall/mail': {
+        title: 'Uninstall mail server',
+        ok: 'Uninstall mail server',
+        message: 'This will purge <strong>Postfix, Dovecot and Roundcube</strong> and remove their configuration and webmail virtual hosts. Mail user accounts and inboxes are kept. This can\u2019t be undone.',
+    },
+    '/api/uninstall/ftp': {
+        title: 'Uninstall FTP server',
+        ok: 'Uninstall FTP server',
+        message: 'This will stop and purge <strong>vsftpd</strong> and delete its configuration (<code>/etc/vsftpd.conf</code>). FTP home directories are kept. This can\u2019t be undone.',
+    },
+    '/api/uninstall/pma': {
+        title: 'Uninstall phpMyAdmin',
+        ok: 'Uninstall phpMyAdmin',
+        message: 'This will purge <strong>phpMyAdmin</strong> and remove its web exposure. Databases are not touched. This can\u2019t be undone.',
+    },
+    '/api/uninstall/samba': {
+        title: 'Uninstall Samba server',
+        ok: 'Uninstall Samba server',
+        message: 'This will stop <strong>smbd</strong>, purge the <strong>Samba</strong> packages and delete their configuration. Shared folders and files are kept. This can\u2019t be undone.',
+    },
+};
+
+async function uninstallService(btn, endpoint, terminalId) {
+    const info = UNINSTALL_ACTIONS[endpoint];
+    if (!info) return;
+    const ok = await showConfirm(info.title, info.message, info.ok);
+    if (ok !== true) return;
+
+    // Dedicated form with no required fields: the install form's validation
+    // must not run for an uninstall.
+    const form = document.createElement('form');
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    form.appendChild(submit);
+
+    const wasDisabled = btn ? btn.disabled : false;
+    if (btn) btn.disabled = true;
+    try {
+        await submitApiForm({ preventDefault: () => {}, target: form }, endpoint, terminalId);
+    } finally {
+        if (btn) btn.disabled = wasDisabled;
+    }
+}
+
+async function submitDockerPrune(event) {
+    event.preventDefault();
+    const ok = await showConfirm(
+        'Prune Docker system',
+        'This runs <strong>docker system prune -f</strong>. It permanently deletes all <strong>stopped containers</strong>, unused networks, dangling images and the build cache. Running containers and named volumes are not removed. This can\u2019t be undone.',
+        'Prune Docker'
+    );
+    if (ok !== true) return;
+    await submitApiForm({ preventDefault: () => {}, target: event.target }, '/api/manage/docker', 'term-docker-main');
 }
 
 // --- Manage Sites ---
@@ -1010,7 +1191,11 @@ async function deleteSite(server, domain) {
 }
 
 function openModifyModal(server, domain, type, docroot) {
-    document.getElementById('modify-site-modal').classList.add('open');
+    const modal = document.getElementById('modify-site-modal');
+    zmOpenModal(modal, {
+        initialFocus: () => modal.querySelector('.modal-close') || modal,
+        onEscape: closeModifyModal,
+    });
     document.getElementById('modify-site-title').innerText = 'Modify ' + domain;
 
     document.getElementById('mod-domain').value = domain;
@@ -1041,7 +1226,7 @@ function openModifyModal(server, domain, type, docroot) {
 }
 
 function closeModifyModal() {
-    document.getElementById('modify-site-modal').classList.remove('open');
+    zmCloseModal(document.getElementById('modify-site-modal'));
 }
 
 function switchModifyTab(tabId) {
@@ -1412,7 +1597,7 @@ function setupDropZone(dropZoneId, inputPathId) {
             });
             const result = await response.json();
             if (result.success) {
-                dropZone.innerHTML = '<span style="color:var(--success)">&#10003; Uploaded successfully!</span><br><span style="font-size:0.8rem;opacity:0.7">Path: ' + result.path + '</span>';
+                dropZone.innerHTML = '<span style="color:var(--success)">&#10003; Uploaded successfully!</span><br><span style="font-size:var(--text-label);opacity:0.7">Path: ' + result.path + '</span>';
                 inputPath.value = result.path;
                 setTimeout(() => { dropZone.innerHTML = originalHtml; }, 5000);
             } else {
@@ -1572,30 +1757,31 @@ function toggleSidebar() {
 // Keyboard Shortcuts functions
 function openKbdOverlay() {
     const el = document.getElementById('kbd-overlay');
-    if(el) el.classList.add('open');
+    if (!el) return;
+    zmOpenModal(el, {
+        initialFocus: () => el.querySelector('.kbd-panel'),
+        onEscape: closeKbdOverlay,
+    });
 }
 
 function closeKbdOverlay() {
     const el = document.getElementById('kbd-overlay');
-    if(el) el.classList.remove('open');
+    if (el) zmCloseModal(el);
 }
 
 // Global keyboard shortcuts
 document.addEventListener('keydown', (e) => {
-    // Only capture if not in an input or textarea
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-    
+    if (e.isComposing) return;
+    if (zmIsOverlayOpen()) return;
+    if (zmIsEditableTarget(e.target)) return;
+
     // Help modal
-    if (e.key === '?') { openKbdOverlay(); }
-    if (e.key === 'Escape') { 
-        closeKbdOverlay(); 
-        closeModifyModal();
-        if (typeof closeVideo === 'function') closeVideo();
-    }
+    if (e.key === '?') { e.preventDefault(); openKbdOverlay(); return; }
 
     // Action 'r' - Reload All
     if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.altKey && !e.metaKey && !window._kbdSeq) {
         topBarReloadAll();
+        return;
     }
     
     // Sequence 'g' + something
@@ -1731,7 +1917,10 @@ function openVideo() {
     const overlay = document.getElementById('video-overlay');
     const video = document.getElementById('tutorial-video');
     if (!overlay || !video) return;
-    overlay.classList.add('open');
+    zmOpenModal(overlay, {
+        initialFocus: () => overlay.querySelector('.close-video-btn') || overlay,
+        onEscape: closeVideo,
+    });
     video.play().catch(() => {});
 }
 
@@ -1739,7 +1928,7 @@ function closeVideo() {
     const overlay = document.getElementById('video-overlay');
     const video = document.getElementById('tutorial-video');
     if (!overlay || !video) return;
-    overlay.classList.remove('open');
+    zmCloseModal(overlay);
     video.pause();
     video.currentTime = 0;
 }
@@ -1764,7 +1953,10 @@ let _phoneData = null;
 async function openPhoneAccess() {
     const ov = document.getElementById('phone-overlay');
     if (!ov) return;
-    ov.classList.add('open');
+    zmOpenModal(ov, {
+        initialFocus: () => ov.querySelector('.phone-close') || ov,
+        onEscape: closePhoneAccess,
+    });
     const rows = document.getElementById('phone-rows');
     rows.textContent = '';
     const load = document.createElement('div');
@@ -1899,6 +2091,6 @@ function _phoneCopyFallback(url, done) {
 
 function closePhoneAccess() {
     const ov = document.getElementById('phone-overlay');
-    if (ov) ov.classList.remove('open');
+    if (ov) zmCloseModal(ov);
 }
 

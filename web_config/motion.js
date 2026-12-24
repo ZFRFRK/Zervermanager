@@ -226,7 +226,11 @@
     /* 8. Ctrl/Cmd + Enter submits the form you're typing in. */
     safe(() => {
         document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
+            if (typeof window.zmIsOverlayOpen === 'function' && window.zmIsOverlayOpen()) {
+                const inOpenModal = e.target.closest && e.target.closest('.modal-overlay.open');
+                if (!inOpenModal) return;
+            }
             const f = e.target.closest && e.target.closest('form');
             if (f && typeof f.requestSubmit === 'function') { e.preventDefault(); f.requestSubmit(); }
         });
@@ -447,7 +451,7 @@
         if (!grid.children.length) return;
         ul.hidden = true; ul.after(grid);
         const sc = document.createElement('div'); sc.className = 'hy-shortcuts';
-        [['<kbd>Ctrl</kbd><kbd>K</kbd>', 'Jump to any page or action'], ['<kbd>g</kbd><kbd>…</kbd>', 'Go to a page (letters on the cards)'], ['<kbd>?</kbd>', 'Show all shortcuts'], ['<kbd>R</kbd>', 'Reload data'], ['<kbd>Ctrl</kbd><kbd>Enter</kbd>', 'Submit the form you are in']]
+        [['<kbd>Ctrl</kbd><kbd>K</kbd>', 'Jump to any page or action'], ['<kbd>g</kbd><kbd>…</kbd>', 'Go to a page (letters on the cards)'], ['<kbd>?</kbd>', 'Show all shortcuts'], ['<kbd>R</kbd>', 'Reload all services'], ['<kbd>Ctrl</kbd><kbd>Enter</kbd>', 'Submit the form you are in']]
             .forEach(([k, label]) => { const s = document.createElement('span'); s.className = 'hy-sc'; s.innerHTML = k + ' ' + label; sc.appendChild(s); });
         const tutorial = Array.from(card.querySelectorAll('p')).find(p => p.querySelector('button'));
         (tutorial || grid).before(sc);
