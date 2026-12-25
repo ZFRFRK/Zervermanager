@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0
+
+### Added
+- Ubuntu Server LTS (22.04, 24.04, 26.04) is a supported target.
+- The web network form works with netplan.
+
+### Fixed
+- Dovecot syntax follows the installed version, not the distro name.
+- `ifupdown` is no longer installed on netplan systems.
+- PHP socket detection uses the installed PHP version.
+- Rejected netplan changes are rolled back.
+- Health checks watch `named`.
+
 ## 1.7.0
 
 ### Added

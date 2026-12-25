@@ -2,12 +2,12 @@
 
 # Zervermanager
 
-**A Debian server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
+**A Debian and Ubuntu Server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
 
-[![Version](https://img.shields.io/badge/Version-1.7.0-informational.svg)](#)
+[![Version](https://img.shields.io/badge/Version-1.8.0-informational.svg)](#)
 [![License: AGPL v3 + Additional Terms](https://img.shields.io/badge/License-AGPLv3%20%2B%20Additional%20Terms-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Platform: Debian 12](https://img.shields.io/badge/Platform-Debian%2012-A81D33?logo=debian&logoColor=white)](https://www.debian.org/)
+[![Platform: Debian and Ubuntu Server](https://img.shields.io/badge/Platform-Debian%20%7C%20Ubuntu%20Server-A81D33?logo=linux&logoColor=white)](https://www.debian.org/)
 
 No `pip` installs.
 
@@ -155,11 +155,16 @@ sudo mysql < databases.sql             # overwrites current databases
 
 ## OS support
 
+Zervermanager targets server operating systems.
+
 | Status | OS |
 |---|---|
-| Supported | Debian 12 (Bookworm) |
-| Probably OK | Debian 11 and 13, Ubuntu, Raspberry Pi OS |
-| Not supported | Arch, RHEL, Alpine |
+| Supported | Debian 12, Ubuntu Server 24.04 LTS |
+| Supported, less tested | Debian 11 and 13, Ubuntu Server 22.04 and 26.04 LTS |
+| Planned | RHEL and compatible servers, such as Rocky Linux and AlmaLinux |
+| Not supported | Desktop editions and desktop-focused distributions |
+
+On Ubuntu, network settings use netplan.
 
 ## Development
 
@@ -174,7 +179,7 @@ python3 tests/run_tests.py
 ## Roadmap
 
 - [ ] Firewall rules table
-- [ ] Broader Ubuntu support
+- [ ] RHEL-family support
 
 ---
 

@@ -96,3 +96,22 @@ Desktop.ini
 **/.impeccable/live/pending-manual-edits.json
 **/.impeccable/live/deferred-svelte-component-accepts.json
 **/.impeccable/live/*.png
+
+# Zervermanager: copies of runtime data that may hold secrets
+auth.json
+alerts.json
+terms_accepted.json
+*.sql
+*.sql.gz
+id_rsa*
+id_ed25519*
+
+# Backups, restores and release archives
+/backups/
+/zervermanager-restore/
+*.partial
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
