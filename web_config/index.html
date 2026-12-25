@@ -1052,6 +1052,9 @@
                         <button class="content-tab-btn" data-tab="firewall" onclick="switchTab('server', 'firewall')">Firewall (UFW)</button>
                         <button class="content-tab-btn" data-tab="reload" onclick="switchTab('server', 'reload')">Reload all</button>
                         <button class="content-tab-btn" data-tab="os" onclick="switchTab('server', 'os')">OS maintenance</button>
+                        <button class="content-tab-btn" data-tab="care" data-sub="Security · alerts" onclick="switchTab('server', 'care')">Server care</button>
+                        <button class="content-tab-btn" data-tab="backups" data-sub="Save · schedule" onclick="switchTab('server', 'backups')">Backups</button>
+                        <button class="content-tab-btn" data-tab="certs" data-sub="Let's Encrypt" onclick="switchTab('server', 'certs')">Certificates</button>
                     </div>
 
                     <!-- Services Control -->
@@ -1117,6 +1120,75 @@
                             <input type="hidden" name="action" value="fix_dpkg">
                             <p class="mb-4 text-muted">Run this if you receive errors about broken dependencies or interrupted apt installations. It runs <code>dpkg --configure -a</code> and <code>apt --fix-broken install</code>.</p>
                             <button type="submit" class="btn btn-primary">Fix broken packages</button>
+                        </form>
+                    </div>
+
+                    <!-- Server care -->
+                    <div id="tab-server-care" class="tab-pane">
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="security">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Security check</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="health">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Health check</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Install and turn on automatic security updates?')">
+                            <input type="hidden" name="action" value="auto_updates">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Turn on automatic security updates</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Install fail2ban and protect SSH?')">
+                            <input type="hidden" name="action" value="fail2ban">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Protect SSH with fail2ban</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="alerts">
+                            <div class="form-group"><label>Alert webhook (Discord, Slack or ntfy)</label><input type="url" class="form-control" name="webhook" placeholder="https://" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Save alerts</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Create a swap file?')">
+                            <input type="hidden" name="action" value="swap">
+                            <div class="form-group"><label>Swap size in GB</label><input type="number" class="form-control" name="size" value="2" min="1" max="32" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Add swap</button></div>
+                        </form>
+                    </div>
+
+                    <!-- Backups -->
+                    <div id="tab-server-backups" class="tab-pane">
+                        <p id="backup-status" style="color:var(--text-muted); font-family:var(--font-ui);"></p>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="backup_now">
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Back up now</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="backup_schedule">
+                            <div class="form-group"><label>Frequency</label><select class="form-control" name="frequency"><option value="daily">Daily</option><option value="weekly">Weekly (Sunday)</option></select></div>
+                            <div class="form-group"><label>Time</label><input type="time" class="form-control" name="time" value="02:00" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Schedule</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Turn automatic backups off?')">
+                            <input type="hidden" name="action" value="backup_unschedule">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Turn automatic backups off</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="backup_extract">
+                            <div class="form-group"><label>Saved backup</label><select class="form-control" name="name" id="backup-name" required></select></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Extract for review</button></div>
+                        </form>
+                    </div>
+
+                    <!-- Certificates -->
+                    <div id="tab-server-certs" class="tab-pane">
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="cert_issue">
+                            <div class="form-group"><label>Domain</label><input type="text" class="form-control" name="domain" placeholder="example.com" required></div>
+                            <div class="form-group"><label>Email</label><input type="email" class="form-control" name="email" placeholder="you@example.com" required></div>
+                            <div class="form-group"><label>Site runs on</label><select class="form-control" name="server"><option value="nginx">Nginx</option><option value="apache">Apache</option></select></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Get certificate</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="cert_renew">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Renew all certificates</button></div>
                         </form>
                     </div>
 
@@ -1381,6 +1453,8 @@
                         <button class="content-tab-btn active" data-tab="containers" onclick="switchTab('docker', 'containers')">Containers</button>
                         <button class="content-tab-btn" data-tab="create" onclick="switchTab('docker', 'create')">Create site</button>
                         <button class="content-tab-btn" data-tab="oneclick" onclick="switchTab('docker', 'oneclick')">One-click services</button>
+                        <button class="content-tab-btn" data-tab="apps" data-sub="Install and manage" onclick="switchTab('docker', 'apps')">App Store</button>
+                        <button class="content-tab-btn" data-tab="images" data-sub="Pull · remove" onclick="switchTab('docker', 'images')">Images</button>
                     </div>
 
                     <div id="term-docker-main" class="terminal" style="margin-bottom:20px;"></div>
@@ -1421,6 +1495,36 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- App Store Tab -->
+                    <div id="tab-docker-apps" class="tab-pane">
+                        <div id="app-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:20px;"></div>
+                    </div>
+
+                    <!-- Images Tab -->
+                    <div id="tab-docker-images" class="tab-pane">
+                        <div class="card">
+                            <form onsubmit="zmFeature(event, 'term-docker-main')">
+                                <input type="hidden" name="action" value="image_pull">
+                                <div class="form-group"><label>Image</label><input type="text" class="form-control" name="image" placeholder="e.g. nginx:alpine" required></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">Pull image</button></div>
+                            </form>
+                            <div class="sites-table-wrap">
+                                <table class="sites-table">
+                                    <thead><tr><th>Image</th><th>Size</th><th>Actions</th></tr></thead>
+                                    <tbody id="image-tbody"></tbody>
+                                </table>
+                            </div>
+                            <form onsubmit="zmFeature(event, 'term-docker-main', 'Remove every image no container uses?')">
+                                <input type="hidden" name="action" value="image_prune">
+                                <div class="btn-row"><button type="submit" class="btn-sm">Remove unused images</button></div>
+                            </form>
+                            <form onsubmit="zmFeature(event, 'term-docker-main')">
+                                <input type="hidden" name="action" value="stats">
+                                <div class="btn-row"><button type="submit" class="btn-sm">Show resource usage</button></div>
+                            </form>
                         </div>
                     </div>
 
@@ -1543,6 +1647,7 @@
     </div>
     <script src="qr.js?v=1"></script>
     <script src="app.js?v=23"></script>
+    <script src="features.js"></script>
     <script src="fx.js?v=12"></script>
     <script src="motion.js?v=17"></script>
     <script src="makesite.js?v=4"></script>

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import webfeatures
+
 from . import webauth
 
 from . import constants
@@ -171,6 +173,8 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             sites = (_list_sites(core.APACHE_SITES_AVAILABLE, "/etc/apache2/sites-enabled", "apache")
                      + _list_sites(core.NGINX_SITES_AVAILABLE, "/etc/nginx/sites-enabled", "nginx"))
             self.wfile.write(json.dumps(sites).encode("utf-8"))
+        elif parsed.path == "/api/features":
+            self.wfile.write(json.dumps(webfeatures.state()).encode())
         elif parsed.path == "/api/docker_containers":
             containers = []
             if docker.is_docker_installed():
@@ -260,6 +264,8 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
         # Existing POST routing
         if parsed.path.startswith("/api/makesite/"):
             self.handle_makesite_post(parsed.path)
+        elif parsed.path == "/api/features":
+            self.handle_features_post()
         elif parsed.path.startswith("/api/manage/docker"):
             self.handle_manage_docker_post(parsed.path)
         elif parsed.path == "/api/makesite_docker":
@@ -546,6 +552,18 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.flush()
         except Exception:
             pass
+
+    def handle_features_post(self):
+        length = int(self.headers.get('Content-Length', 0))
+        data = json.loads(self.rfile.read(length) or b'{}')
+        old_stdout, old_stdin = self._setup_stream()
+        success = False
+        try:
+            success = webfeatures.run_action(data)
+        except Exception as e:
+            print(f"Error: {e}")
+        finally:
+            self._teardown_stream(old_stdout, old_stdin, success)
 
     def handle_manage_docker_post(self, path):
         content_length = int(self.headers.get('Content-Length', 0))

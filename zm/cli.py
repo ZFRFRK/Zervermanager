@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from . import apps
+from . import care
+
 from . import constants
 
 from . import certs
@@ -28,12 +31,30 @@ from .constants import C
 
 #  Entry point
 
-COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup")
+COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup", "app", "security", "health")
 
 
 def run_command(args: list) -> int:
     """passwd, cert and backup. Returns the exit status."""
     command, rest = args[0], [a for a in args[1:] if a != "--dry-run"]
+    if command == "security":
+        findings = care.security_report()
+        for passed, finding in findings:
+            (core.ok if passed else core.warn)(finding)
+        return 0 if all(passed for passed, _ in findings) else 1
+    if command == "health":
+        return care.check_health(alert="--alert" in rest)
+    if command == "app":
+        actions = {"install": apps.install_app, "update": apps.update_app,
+                   "remove": apps.remove_app, "backup": apps.backup_app}
+        if rest == ["list"]:
+            for name, (about, _, _) in apps.APPS.items():
+                print(f"{name:12} {about}{'  [installed]' if name in apps.installed_apps() else ''}")
+            return 0
+        if len(rest) == 2 and rest[0] in actions:
+            return 0 if actions[rest[0]](rest[1]) else 1
+        print("Usage: app list  |  app install|update|remove|backup NAME")
+        return 2
     if command == "passwd":
         return set_password(remove=rest == ["--remove"])
     if command == "cert":
@@ -92,6 +113,9 @@ def main():
     if "--scheduled-backup" in sys.argv:
         sys.exit(0 if is_root and terms._terms_record() and backups.run_backup() else 1)
 
+    if is_root and sys.argv[1:] == ["health", "--alert"] and terms._terms_record():
+        sys.exit(care.check_health(alert=True))
+
     if is_root:                      # non-root users are turned away below
         if core.SHOW_SPLASH and len(sys.argv) == 1:
             ui.show_splash()
@@ -101,7 +125,7 @@ def main():
         print("This script must be run as root on Linux. Use sudo.")
         sys.exit(1)
 
-    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup"):
+    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup", "app", "security", "health"):
         sys.exit(run_command(sys.argv[1:]))
 
     # snapshot CLI
@@ -193,6 +217,10 @@ def main():
             docker.docker_menu()
         elif choice == "8":
             backups.backup_menu()
+        elif choice == "9":
+            apps.apps_menu()
+        elif choice == "10":
+            care.care_menu()
         elif choice == "0":
             menus._shutdown()
         else:

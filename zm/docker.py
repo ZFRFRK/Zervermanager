@@ -5,6 +5,7 @@ import shutil
 import socket
 import subprocess
 
+from . import apps
 from . import core
 from . import dns
 from . import nginx
@@ -16,6 +17,14 @@ from .constants import C
 
 def is_docker_installed():
     return shutil.which("docker") is not None
+
+def _os_release(path: str = "/etc/os-release") -> dict:
+    try:
+        with open(path) as f:
+            return dict(line.strip().replace('"', "").split("=", 1) for line in f if "=" in line)
+    except OSError:
+        return {}
+
 
 def install_docker():
     core.menu_header("Install Docker")
@@ -30,10 +39,14 @@ def install_docker():
         core.err(f"Dependency install failed:\n{err_msg}")
         return False
 
+    release = _os_release()
+    distro = "ubuntu" if release.get("ID") == "ubuntu" else "debian"
+    arch = core.run(["dpkg", "--print-architecture"]).stdout.strip() or "amd64"
+
     core.step("Adding Docker's official GPG key...")
     core.run(["install", "-m", "0755", "-d", "/etc/apt/keyrings"])
     
-    dl = core.run(["curl", "-fsSL", "https://download.docker.com/linux/debian/gpg"])
+    dl = core.run(["curl", "-fsSL", f"https://download.docker.com/linux/{distro}/gpg"])
     if dl.returncode != 0:
         core.err(f"Failed to download Docker GPG key:\n{dl.stderr}")
         return False
@@ -44,10 +57,9 @@ def install_docker():
     core.run(["chmod", "a+r", "/etc/apt/keyrings/docker.gpg"])
 
     core.step("Setting up Docker apt repository...")
-    codename_proc = core.run(["lsb_release", "-cs"])
-    c_name = codename_proc.stdout.strip() if codename_proc.returncode == 0 else "bookworm"
-    
-    repo_line = f"deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian {c_name} stable"
+    codename = release.get("VERSION_CODENAME", "bookworm")
+    repo_line = (f"deb [arch={arch} signed-by=/etc/apt/keyrings/docker.gpg] "
+                 f"https://download.docker.com/linux/{distro} {codename} stable")
     core.safe_write("/etc/apt/sources.list.d/docker.list", repo_line + "\n")
 
     core.step("Updating apt package index...")
@@ -352,7 +364,7 @@ def docker_oneclick_menu():
                 continue
             core.step("Starting PostgreSQL...")
             core.run(["docker", "network", "create", "zervermanager_net"])
-            r = core.run(["docker", "run", "-d", "--name", "postgres", "--network", "zervermanager_net", "-e", f"POSTGRES_PASSWORD={pw}", "-v", "postgres_data:/var/lib/postgresql/data", "--restart", "unless-stopped", "postgres:alpine"])
+            r = core.run(["docker", "run", "-d", "--name", "postgres", "--network", "zervermanager_net", "-e", f"POSTGRES_PASSWORD={pw}", "-v", "postgres_data:/var/lib/postgresql/data", "--restart", "unless-stopped", "postgres:17-alpine"])
             if r.returncode == 0:
                 core.ok("PostgreSQL started. Reachable by other containers at 'postgres:5432'.")
             else:
@@ -371,6 +383,26 @@ def docker_system_cleanup():
         core.ok("Cleanup complete.")
     input("\n  Press Enter to continue...")
 
+def docker_images_menu():
+    while True:
+        core.menu_header("Docker Images")
+        print(core.run(["docker", "image", "ls"]).stdout)
+        print("1. Pull an image\n2. Remove an image\n3. Remove unused images\n0. Back")
+        choice = input("  \nChoice: ").strip()
+        if choice == "0":
+            return
+        if choice in ("1", "2"):
+            image = input("  Image name: ").strip()
+            if not image or image.startswith("-"):
+                core.warn("Enter an image name.")
+                continue
+            code, error = core.run_live(["docker", "pull" if choice == "1" else "rmi", image])
+            if code != 0:
+                core.err(error)
+        elif choice == "3" and core.prompt_confirm("Remove all unused images?", default="no"):
+            core.run_live(["docker", "image", "prune", "-a", "-f"])
+
+
 def docker_menu():
     while True:
         installed = f"{C.GREEN}Installed{C.RESET}" if is_docker_installed() else f"{C.RED}Not Installed{C.RESET}"
@@ -378,7 +410,7 @@ def docker_menu():
         if is_docker_installed():
             res = core.run(["docker", "ps", "-q"])
             if res.returncode == 0:
-                containers_count = str(len([l for l in res.stdout.strip().split("\\n") if l]))
+                containers_count = str(len([l for l in res.stdout.strip().split("\n") if l]))
         
         core.menu_header(f"Docker [{installed}] (Running: {containers_count})")
         print("1. Install/Update Docker")
@@ -386,6 +418,9 @@ def docker_menu():
         print("3. Create Container Site (proxied through Nginx)")
         print("4. One-Click Services (Portainer, Redis, PostgreSQL)")
         print("5. Docker System Cleanup (prune)")
+        print("6. App Store (Nextcloud, Gitea, Jellyfin and more)")
+        print("7. Images")
+        print("8. Live resource usage")
         print("0. Back")
         
         choice = input("  \nChoice: ").strip()
@@ -402,4 +437,9 @@ def docker_menu():
         elif choice == "5":
             if is_docker_installed(): docker_system_cleanup()
             else: core.err("Docker not installed.")
+        elif choice == "6": apps.apps_menu()
+        elif choice == "7": docker_images_menu()
+        elif choice == "8":
+            print(core.run(["docker", "stats", "--no-stream"]).stdout)
+            input("\n  Press Enter to continue...")
         else: core.warn("Invalid choice.")

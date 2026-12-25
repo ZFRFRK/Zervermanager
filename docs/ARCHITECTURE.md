@@ -19,6 +19,8 @@
 | `certs, webauth` | Let's Encrypt; web UI password |
 | `webserver, webapi, terminal, netaccess` | Web UI server, extra API, web shell, remote access |
 | `qrcodegen` | Third-party QR code library |
+| `apps` | App Store (Compose projects) |
+| `care` | Security, health alerts, updates, fail2ban, swap |
 
 ## Rules when editing
 

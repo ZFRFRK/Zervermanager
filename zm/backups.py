@@ -16,7 +16,8 @@ from . import ui
 BACKUP_DIR = "/var/backups/zervermanager"
 BACKUP_KEEP = 7
 BACKUP_PATHS = ["/var/www", "/etc/apache2", "/etc/nginx", "/etc/bind",
-                "/etc/postfix", "/etc/dovecot", "/etc/servermanager"]
+                "/etc/postfix", "/etc/dovecot", "/etc/servermanager",
+                "/opt/zervermanager/stacks"]
 BACKUP_UNIT = "/etc/systemd/system/zervermanager-backup"
 _BACKUP_NAME_RE = re.compile(r"\d{8}-\d{6}")
 

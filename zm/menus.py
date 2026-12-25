@@ -185,13 +185,15 @@ def show_help():
             "6  This help (h or ?)",
             "7  Docker containers",
             "8  Backups, manual and scheduled (b)",
+            "9  App Store (a)",
+            "10 Server care: security, alerts, swap (s)",
             "0  Exit (q)",
             "",
             "Run with --dry-run to preview commands."], "Help")
     input("  Press Enter to return to the main menu...")
 
 
-MENU_ALIASES = {"q": "0", "h": "6", "?": "6", "b": "8"}
+MENU_ALIASES = {"q": "0", "h": "6", "?": "6", "b": "8", "a": "9", "s": "10"}
 
 
 def display_main_menu() -> str:
@@ -213,7 +215,7 @@ def display_main_menu() -> str:
             "2  Manage MariaDB       6  Help             (h)",
             "3  Make services        7  Docker",
             "4  Manage Server        8  Backups          (b)",
-            "",
+            "9  App Store   (a)    10 Server care  (s)",
             "0  Exit             (q)"], "Menu")
     choice = input("  Choice: ").strip().lower()
     return MENU_ALIASES.get(choice, choice)

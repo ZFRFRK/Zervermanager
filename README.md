@@ -4,7 +4,7 @@
 
 **A Debian server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
 
-[![Version](https://img.shields.io/badge/Version-1.6.0-informational.svg)](#)
+[![Version](https://img.shields.io/badge/Version-1.7.0-informational.svg)](#)
 [![License: AGPL v3 + Additional Terms](https://img.shields.io/badge/License-AGPLv3%20%2B%20Additional%20Terms-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Debian 12](https://img.shields.io/badge/Platform-Debian%2012-A81D33?logo=debian&logoColor=white)](https://www.debian.org/)
@@ -18,8 +18,6 @@ No `pip` installs.
 ## Quick start
 
 ```bash
-git clone https://github.com/ZFRFRK/Zervermanager.git
-cd Zervermanager
 git clone https://github.com/ZFRFRK/Zervermanager.git
 cd Zervermanager
 sudo python3 zervermanager.py
@@ -67,6 +65,12 @@ Run as `sudo python3 zervermanager.py <command>`. The command must come before a
 | `backup` / `backup list` | Back up now, or list backups |
 | `backup restore NAME` | Extract a backup to `/root/zervermanager-restore/` for review |
 | `version` or `--version` | Show the version |
+| `app list` | List apps and which are installed |
+| `app install NAME` | Install an app (needs Docker) |
+| `app update NAME` / `app backup NAME` | Update an app, or back up its data |
+| `app remove NAME` | Remove an app and keep its data |
+| `security` | Check the server's security settings |
+| `health` / `health --alert` | Check disk and services, and optionally send an alert |
 | `safe-mode on` / `safe-mode off` | Turn recovery-only mode on or off |
 | `--scheduled-backup` | Run one backup without prompts (used by the timer) |
 
@@ -82,6 +86,8 @@ Run as `sudo python3 zervermanager.py <command>`. The command must come before a
 | `6`, `h`, `?` | Help |
 | `7` | Docker |
 | `8`, `b` | Backups |
+| `9`, `a` | App Store |
+| `10`, `s` | Server care |
 | `0`, `q` | Exit |
 
 ## Web UI
@@ -99,9 +105,32 @@ Run as `sudo python3 zervermanager.py <command>`. The command must come before a
 | Docker | Manage containers and one-click apps |
 | Terminal | Use a shell on the server |
 
+The **Docker** page has App Store and Images tabs. **Server control** has Server care, Backups and Certificates tabs.
+
 Press `g` then a letter to move between pages. In the terminal, paste with `Ctrl+V`, right-click or **Paste**.
 
 **Tailscale** is offered at startup unless you listen on `127.0.0.1`. It is optional. If you accept, devices on your tailnet can reach the UI.
+
+## App Store
+
+Install Docker first (menu `7`, then `1`), then press `a`.
+
+| App | Name | Local port |
+|---|---|---|
+| Uptime monitoring | `uptime-kuma` | 3001 |
+| Git hosting | `gitea` | 3000 |
+| Password manager | `vaultwarden` | 8222 |
+| Files and calendar | `nextcloud` | 8081 |
+| Media server (files in `/srv/media`) | `jellyfin` | 8096 |
+| Database | `postgres` | 5432 |
+
+Apps listen only on the server itself. To open one in a browser, choose **Publish on a domain**, and add an email to get HTTPS. Use HTTPS for anything with a login; Vaultwarden requires it.
+
+Choose **Back up data** for each app. The scheduled backup saves app settings, not app data.
+
+## Server care
+
+Press `s` to run a security check, set up Discord, Slack or ntfy alerts (checked every 15 minutes), turn on automatic security updates, protect SSH with fail2ban or add swap.
 
 ## HTTPS with Let's Encrypt
 
@@ -119,20 +148,6 @@ Backups contain sites, server configs and all databases. They are stored in `/va
 To restore by hand, from inside a backup folder:
 
 ```bash
-tar -tzf files.tar.gz                  # list the contents
-mkdir ~/restore && sudo tar -xzpf files.tar.gz -C ~/restore
-sudo mysql < databases.sql             # overwrites current databases
-```
-
-## OS support
-
-| Status | OS |
-|---|---|
-| Supported | Debian 12 (Bookworm) |
-| Probably OK | Debian 11 and 13, Ubuntu, Raspberry Pi OS |
-| Not supported | Arch, RHEL, Alpine |
-
-## Development
 tar -tzf files.tar.gz                  # list the contents
 mkdir ~/restore && sudo tar -xzpf files.tar.gz -C ~/restore
 sudo mysql < databases.sql             # overwrites current databases
