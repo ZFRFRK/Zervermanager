@@ -1052,6 +1052,8 @@
                         <button class="content-tab-btn" data-tab="firewall" onclick="switchTab('server', 'firewall')">Firewall (UFW)</button>
                         <button class="content-tab-btn" data-tab="reload" onclick="switchTab('server', 'reload')">Reload all</button>
                         <button class="content-tab-btn" data-tab="os" onclick="switchTab('server', 'os')">OS maintenance</button>
+                        <button class="content-tab-btn" data-tab="recovery" data-sub="Snapshots · doctor" onclick="switchTab('server', 'recovery')">Recovery</button>
+                        <button class="content-tab-btn" data-tab="storage" data-sub="Disks · shares" onclick="switchTab('server', 'storage')">Storage</button>
                         <button class="content-tab-btn" data-tab="care" data-sub="Security · alerts" onclick="switchTab('server', 'care')">Server care</button>
                         <button class="content-tab-btn" data-tab="backups" data-sub="Save · schedule" onclick="switchTab('server', 'backups')">Backups</button>
                         <button class="content-tab-btn" data-tab="certs" data-sub="Let's Encrypt" onclick="switchTab('server', 'certs')">Certificates</button>
@@ -1123,6 +1125,92 @@
                         </form>
                     </div>
 
+                    <!-- Recovery -->
+                    <div id="tab-server-recovery" class="tab-pane">
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="snapshot_create">
+                            <div class="form-group"><label>Label</label><input type="text" class="form-control" name="label" placeholder="before upgrade"></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Take snapshot</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="snapshot_diff">
+                            <div class="form-group"><label>Snapshot</label><select class="form-control" name="id" data-options="snapshots" required></select></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Show changes</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Restore this snapshot over the current settings?')">
+                            <input type="hidden" name="action" value="snapshot_restore">
+                            <div class="form-group"><label>Snapshot</label><select class="form-control" name="id" data-options="snapshots" required></select></div>
+                            <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="preview"> Preview only</label></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Restore</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="doctor">
+                            <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="fix"> Restart stopped services</label></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Run doctor</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="audit">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Show audit log</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="password">
+                            <div class="form-group"><label>New web password</label><input type="password" class="form-control" name="password" minlength="8" autocomplete="new-password" required></div>
+                            <div class="form-group"><label>Repeat it</label><input type="password" class="form-control" name="repeat" autocomplete="new-password" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Change password</button></div>
+                        </form>
+                    </div>
+
+                    <!-- Storage -->
+                    <div id="tab-server-storage" class="tab-pane">
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="disks">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Disk usage</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="disk_health">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Disk health</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="share_add">
+                            <div class="form-group"><label>Share name</label><input type="text" class="form-control" name="name" placeholder="photos" required></div>
+                            <div class="form-group"><label>User name</label><input type="text" class="form-control" name="user" placeholder="alex" required></div>
+                            <div class="form-group"><label>Password</label><input type="password" class="form-control" name="password" placeholder="8 or more characters" required></div>
+                            <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="timemachine"> Use for macOS Time Machine</label></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Add file share</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Remove this share? Files are kept.')">
+                            <input type="hidden" name="action" value="share_remove">
+                            <div class="form-group"><label>Share to remove</label><input type="text" class="form-control" list="zm-shares" name="name" placeholder="photos" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Remove share</button></div>
+                        </form>
+                        <datalist id="zm-shares" data-options="shares"></datalist>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="nfs_add">
+                            <div class="form-group"><label>NFS share name</label><input type="text" class="form-control" name="name" placeholder="media" required></div>
+                            <div class="form-group"><label>Allowed network</label><input type="text" class="form-control" name="network" placeholder="192.168.1.0/24" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-primary">Add NFS export</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="nfs_remove">
+                            <div class="form-group"><label>NFS export to remove</label><input type="text" class="form-control" list="zm-shares" name="name" placeholder="media" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Remove export</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="big_files">
+                            <div class="form-group"><label>Folder</label><input type="text" class="form-control" name="path" placeholder="/srv/shares"></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Find large files</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term', 'Delete recycled files older than 30 days?')">
+                            <input type="hidden" name="action" value="recycle_empty">
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Empty old recycle bin files</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="banner">
+                            <div class="form-group"><label>Summary at SSH login</label><select class="form-control" name="state"><option value="on">On</option><option value="off">Off</option></select></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Apply</button></div>
+                        </form>
+                    </div>
+
                     <!-- Server care -->
                     <div id="tab-server-care" class="tab-pane">
                         <form onsubmit="zmFeature(event, 'server-term')">
@@ -1190,6 +1278,16 @@
                             <input type="hidden" name="action" value="cert_renew">
                             <div class="btn-row"><button type="submit" class="btn btn-ghost">Renew all certificates</button></div>
                         </form>
+                            <form onsubmit="zmFeature(event, 'server-term')">
+                                <input type="hidden" name="action" value="local_cert">
+                                <div class="form-group"><label>Local HTTPS (domain or IP)</label><input type="text" class="form-control" name="name" placeholder="myserver.local or 192.168.1.10" required></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">Create local certificate</button></div>
+                            </form>
+                            <form onsubmit="zmFeature(event, 'server-term')">
+                                <input type="hidden" name="action" value="dkim_setup">
+                                <div class="form-group"><label>Mail signing (DKIM) domain</label><input type="text" class="form-control" name="domain" placeholder="example.local" required></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">Set up DKIM</button></div>
+                            </form>
                     </div>
 
                     </div><!-- /card-split-form -->
@@ -1454,6 +1552,7 @@
                         <button class="content-tab-btn" data-tab="create" onclick="switchTab('docker', 'create')">Create site</button>
                         <button class="content-tab-btn" data-tab="oneclick" onclick="switchTab('docker', 'oneclick')">One-click services</button>
                         <button class="content-tab-btn" data-tab="apps" data-sub="Install and manage" onclick="switchTab('docker', 'apps')">App Store</button>
+                        <button class="content-tab-btn" data-tab="minecraft" data-sub="Game servers" onclick="switchTab('docker', 'minecraft')">Minecraft</button>
                         <button class="content-tab-btn" data-tab="images" data-sub="Pull · remove" onclick="switchTab('docker', 'images')">Images</button>
                     </div>
 
@@ -1495,6 +1594,55 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Minecraft Tab -->
+                    <div id="tab-docker-minecraft" class="tab-pane">
+                        <div class="card">
+                            <form onsubmit="zmFeature(event, 'term-docker-main')">
+                                <input type="hidden" name="action" value="mc_create">
+                                <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" placeholder="survival" required></div>
+                                <div class="form-group"><label>Port</label><input type="number" class="form-control" name="port" placeholder="" value="25565" required></div>
+                                <div class="form-group"><label>Memory in GB</label><input type="number" class="form-control" name="memory" placeholder="" value="2" required></div>
+                                <div class="form-group"><label>Type</label><select class="form-control" name="type"><option value="PAPER">Paper</option><option value="VANILLA">Vanilla</option><option value="FABRIC">Fabric</option><option value="FORGE">Forge</option><option value="PURPUR">Purpur</option></select></div>
+                                <div class="form-group"><label>Version</label><input type="text" class="form-control" name="version" placeholder="" value="LATEST" required></div>
+                                <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="eula" required> I accept the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></label></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">Create server</button></div>
+                            </form>
+                            <form onsubmit="zmFeature(event, 'term-docker-main')">
+                                <input type="hidden" name="action" value="mc_power">
+                                <div class="form-group"><label>Server name</label><input type="text" class="form-control" list="zm-servers" name="name" placeholder="survival" required></div>
+                                <div class="form-group"><label>Action</label><select class="form-control" name="do"><option value="start">Start</option><option value="stop">Stop</option><option value="restart">Restart</option></select></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">Run</button></div>
+                            </form>
+                            <form onsubmit="zmFeature(event, 'term-docker-main')">
+                                <input type="hidden" name="action" value="mc_command">
+                                <div class="form-group"><label>Server name</label><input type="text" class="form-control" list="zm-servers" name="name" placeholder="survival" required></div>
+                                <div class="form-group"><label>Console command</label><input type="text" class="form-control" name="command" placeholder="whitelist add Alex" required></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">Send</button></div>
+                            </form>
+                            <form onsubmit="zmFeature(event, 'term-docker-main')">
+                                <input type="hidden" name="action" value="mc_list">
+                                <div class="btn-row"><button type="submit" class="btn btn-primary">List servers</button></div>
+                            </form>
+                        <form onsubmit="zmFeature(event, 'term-docker-main')">
+                            <input type="hidden" name="action" value="mc_logs">
+                            <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" list="zm-servers" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Show logs</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'term-docker-main', 'Stop the server briefly and back up its world?')">
+                            <input type="hidden" name="action" value="mc_backup">
+                            <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" list="zm-servers" required></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Back up world</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'term-docker-main', 'Remove this Minecraft server?')">
+                            <input type="hidden" name="action" value="mc_remove">
+                            <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" list="zm-servers" required></div>
+                            <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="delete_data"> Also delete the world</label></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Remove server</button></div>
+                        </form>
+                        <datalist id="zm-servers" data-options="servers"></datalist>
                         </div>
                     </div>
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.2.0
+
+### Fixed
+- Snapshots were empty on systems without `zstd`, yet reported success.
+- Snapshot diff compared against the whole filesystem and timed out.
+- Restore no longer writes through symlinks, and fails when nothing can be restored.
+
+### Added
+- Web: Recovery tab (snapshots, doctor, audit log, password change), and Minecraft logs, backup and remove.
+- Web: name suggestions, buttons disabled while a task runs, and a light entrance animation for app cards.
+
+## 2.1.0
+
+### Added
+- Storage and NAS: Samba shares with a recycle bin and Time Machine support, NFS exports, disk usage, SMART health, large-file finder and an SSH login summary.
+- Health alerts now cover full data disks and failing drives.
+
+## 2.0.0
+
+### Added
+- Minecraft Java servers (terminal, commands and web).
+- DKIM signing with OpenDKIM.
+- HTTPS for IP addresses and private names through a local certificate authority.
+
 ## 1.9.0
 
 ### Added

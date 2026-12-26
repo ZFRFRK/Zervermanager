@@ -23,6 +23,10 @@
 | `care` | Security, health alerts, updates, fail2ban, swap |
 | `prefs` | Settings menu and menu search |
 | `webfeatures` | Actions behind the newer web tabs |
+| `localssl` | Local certificate authority |
+| `dkim` | OpenDKIM setup |
+| `minecraft` | Minecraft servers |
+| `storage` | NAS features |
 
 ## Rules when editing
 

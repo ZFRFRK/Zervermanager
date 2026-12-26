@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class TestSearch(unittest.TestCase):
     def test_finds_by_title_or_keyword(self):
-        for query, title in (("ssl", "SSL certificate (Apache)"), ("/netplan", "IP address"),
+        for query, title in (("tls", "SSL certificate (Apache)"), ("/netplan", "IP address"),
                              ("nextcloud", "App Store")):
             with self.subTest(query=query):
                 self.assertEqual([a[0] for a in sm.search(query)], [title])

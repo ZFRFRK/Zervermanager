@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import difflib
+
 from . import core
 
 
@@ -358,23 +360,18 @@ def _snapshot_create(
     os.makedirs(snap_dir, mode=0o700)
 
     scope = paths or _CONFIG_SCOPE_PATHS
-    tar_path = os.path.join(snap_dir, "files.tar.zst")
-
-    # Build a tarball of existing paths in scope
+    # A missing zstd makes tar fail without raising, so pick the format up front.
+    packed = shutil.which("zstd") is not None
+    tar_path = os.path.join(snap_dir, "files.tar.zst" if packed else "files.tar.gz")
     existing = [p for p in scope if os.path.exists(p)]
     if existing:
-        try:
-            subprocess.run(
-                ["tar", "--zstd", "-cpf", tar_path, "--ignore-failed-read"] + existing,
-                capture_output=True, timeout=60
-            )
-        except Exception:
-            # Fall back to plain tar if zstd not available
-            tar_path = tar_path.replace(".tar.zst", ".tar.gz")
-            subprocess.run(
-                ["tar", "-czpf", tar_path, "--ignore-failed-read"] + existing,
-                capture_output=True, timeout=60
-            )
+        result = subprocess.run(
+            ["tar", "--zstd" if packed else "--gzip", "-cpf", tar_path, "--ignore-failed-read"] + existing,
+            capture_output=True, timeout=60)
+        if result.returncode > 1:       # 1 only means a file changed while being read
+            shutil.rmtree(snap_dir, ignore_errors=True)
+            print("  Snapshot failed: could not archive the configuration.")
+            return ""
 
     # SHA256 checksums
     sha_path = os.path.join(snap_dir, "SHA256SUMS")
@@ -426,26 +423,46 @@ def snapshot_list() -> list[dict]:
     return snaps
 
 
-def snapshot_diff(snap_id: str) -> str:
-    """Return a unified diff of snapshot vs live configs."""
-    snap_dir = os.path.join(auth.ZM_SNAPSHOT_DIR, snap_id)
-    tar_path = None
-    for ext in (".tar.zst", ".tar.gz"):
-        p = os.path.join(snap_dir, f"files{ext}")
-        if os.path.exists(p):
-            tar_path = p
-            break
-    if not tar_path:
-        return "Snapshot archive not found."
+_SNAP_ID_RE = re.compile(r"snap_[A-Za-z0-9_]+")
 
+
+def _unpack(snap_id: str, target: str) -> bool:
+    """Extract a snapshot into `target`. False if it is missing, damaged or empty."""
+    if not _SNAP_ID_RE.fullmatch(snap_id):
+        return False
+    for ext in (".tar.zst", ".tar.gz"):
+        archive = os.path.join(auth.ZM_SNAPSHOT_DIR, snap_id, f"files{ext}")
+        if os.path.exists(archive) and os.path.getsize(archive):
+            result = subprocess.run(["tar", "-xpf", archive, "-C", target],
+                                    capture_output=True, timeout=120)
+            return result.returncode == 0 and bool(os.listdir(target))
+    return False
+
+
+def _lines(path: str) -> list:
+    if os.path.islink(path):
+        return [f"link to {os.readlink(path)}\n"]
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.readlines()
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeDecodeError):
+        return [f"(binary or unreadable, {os.path.getsize(path)} bytes)\n"]
+
+
+def snapshot_diff(snap_id: str) -> str:
+    """Changes to the snapshot's files since it was taken."""
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["tar", "-xpf", tar_path, "-C", tmp],
-                       capture_output=True, timeout=60)
-        diff = subprocess.run(
-            ["diff", "-ru", "--new-file", tmp, "/"],
-            capture_output=True, text=True, timeout=30
-        )
-    return diff.stdout or "(no differences)"
+        if not _unpack(snap_id, tmp):
+            return "Snapshot archive not found or empty."
+        chunks = []
+        for root, _, files in os.walk(tmp):
+            for name in files:
+                saved = os.path.join(root, name)
+                live = "/" + os.path.relpath(saved, tmp)
+                chunks += difflib.unified_diff(_lines(saved), _lines(live), f"snapshot{live}", live)
+    return "".join(chunks) or "(no differences)"
 
 
 def snapshot_restore(snap_id: str, only: list[str] | None = None, dry_run: bool = False) -> bool:
@@ -475,19 +492,31 @@ def snapshot_restore(snap_id: str, only: list[str] | None = None, dry_run: bool 
 
     # Restore as a transaction
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["tar", "-xpf", tar_path, "-C", tmp], capture_output=True, timeout=120)
-        # Walk extracted files and restore them
-        for root, dirs, files in os.walk(tmp):
-            for fname in files:
-                src = os.path.join(root, fname)
+        if not _unpack(snap_id, tmp):
+            print("  Snapshot archive is missing or empty. Nothing was restored.")
+            return False
+        complete = True
+        for root, _, files in os.walk(tmp):
+            for name in files:
+                src = os.path.join(root, name)
                 dst = "/" + os.path.relpath(src, tmp)
                 if only and not any(dst.startswith(o) for o in only):
                     continue
                 try:
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
-                    shutil.copy2(src, dst)
-                except Exception as e:
+                    if os.path.islink(src):     # keep sites-enabled entries as links
+                        if os.path.lexists(dst):
+                            os.remove(dst)
+                        os.symlink(os.readlink(src), dst)
+                    else:
+                        if os.path.islink(dst):     # never write through a link
+                            os.remove(dst)
+                        shutil.copy2(src, dst)
+                except OSError as e:
+                    complete = False
                     print(f"  ! Could not restore {dst}: {e}")
+        if not complete:
+            return False
 
     auth.audit(actor="cli", action=f"snapshot.restore:{snap_id}", result="committed")
     return True

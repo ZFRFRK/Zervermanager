@@ -5,6 +5,8 @@ their certificate through nginx.
 """
 from __future__ import annotations
 
+from . import localssl
+
 import os
 import socket
 
@@ -62,6 +64,9 @@ def _open_firewall():
 
 def issue_certificate(domain: str, email: str, server: str = "nginx") -> bool:
     """Get a certificate for an existing site and redirect it to HTTPS."""
+    if localssl.is_local(domain.strip().lower()):
+        core.info(f"{domain} is private, so Let's Encrypt cannot verify it. Using the local CA.")
+        return localssl.issue(domain)
     try:
         domain = auth.validate_domain_input(domain)
         email = auth.validate_email_input(email)

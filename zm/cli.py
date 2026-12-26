@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+from . import storage
+
+from . import minecraft
+
+from . import dkim
+
 from . import prefs
 
 from . import apps
@@ -33,12 +39,58 @@ from .constants import C
 
 #  Entry point
 
-COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup", "app", "security", "health", "status")
+COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup", "app", "security", "health", "status", "minecraft", "dkim", "storage", "share", "nfs")
 
 
 def run_command(args: list) -> int:
     """passwd, cert and backup. Returns the exit status."""
     command, rest = args[0], [a for a in args[1:] if a != "--dry-run"]
+    if command == "dkim" and len(rest) == 1:
+        return 0 if dkim.setup_dkim(rest[0]) else 1
+    if command == "minecraft":
+        if rest in ([], ["list"]):
+            print("\n".join(minecraft.servers()))
+            return 0
+        if len(rest) == 2 and rest[0] in ("start", "stop", "restart"):
+            return 0 if minecraft.power(rest[1], rest[0]) else 1
+        if len(rest) >= 3 and rest[0] == "command":
+            return 0 if minecraft.command(rest[1], " ".join(rest[2:])) else 1
+        if len(rest) >= 2 and rest[0] == "create":
+            options = dict(a[2:].split("=", 1) for a in rest[2:] if a.startswith("--") and "=" in a)
+            try:
+                made = minecraft.create(
+                    rest[1], "--accept-eula" in rest, int(options.get("port", 25565)),
+                    int(options.get("memory", 2)), options.get("type", "PAPER"),
+                    options.get("version", "LATEST"))
+            except ValueError:
+                print("Port and memory must be numbers.")
+                return 2
+            return 0 if made else 1
+        print("Usage: minecraft list | create NAME --accept-eula | start|stop|restart NAME | command NAME TEXT")
+        return 2
+    if command == "dkim":
+        print("Usage: dkim DOMAIN")
+        return 2
+    if command == "storage":
+        return 0 if storage.show_disks() else 1
+    if command == "share":
+        if rest in ([], ["list"]):
+            print("\n".join(storage.shares()))
+            return 0
+        if len(rest) == 2 and rest[0] == "remove":
+            return 0 if storage.remove_share(rest[1]) else 1
+        if len(rest) >= 3 and rest[0] == "add":
+            password = getpass.getpass("  Password for the share user: ")
+            return 0 if storage.add_share(rest[1], rest[2], password, "--timemachine" in rest) else 1
+        print("Usage: share list | add NAME USER [--timemachine] | remove NAME")
+        return 2
+    if command == "nfs":
+        if len(rest) == 3 and rest[0] == "add":
+            return 0 if storage.add_export(rest[1], rest[2]) else 1
+        if len(rest) == 2 and rest[0] == "remove":
+            return 0 if storage.remove_export(rest[1]) else 1
+        print("Usage: nfs add NAME NETWORK | remove NAME")
+        return 2
     if command == "status":
         menus.show_dashboard()
         return 0
@@ -135,7 +187,7 @@ def main():
         print("This script must be run as root on Linux. Use sudo.")
         sys.exit(1)
 
-    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup", "app", "security", "health", "status"):
+    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup", "app", "security", "health", "status", "minecraft", "dkim", "storage", "share", "nfs"):
         sys.exit(run_command(sys.argv[1:]))
 
     # snapshot CLI
@@ -236,6 +288,10 @@ def main():
             care.care_menu()
         elif choice == "11":
             prefs.settings_menu()
+        elif choice == "12":
+            minecraft.minecraft_menu()
+        elif choice == "13":
+            storage.storage_menu()
         elif choice == "0":
             menus._shutdown()
         else:

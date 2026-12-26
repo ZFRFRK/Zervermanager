@@ -1,6 +1,14 @@
 """Terminal preferences and menu search."""
 from __future__ import annotations
 
+from . import storage
+
+from . import localssl
+
+from . import minecraft
+
+from . import dkim
+
 import json
 import os
 
@@ -89,6 +97,10 @@ def _actions() -> list:
         ("App Store", "nextcloud gitea jellyfin vaultwarden postgres uptime", apps.apps_menu),
         ("Backups", "restore schedule", backups.backup_menu),
         ("Server care", "security health alert swap fail2ban update", care.care_menu),
+        ("Minecraft server", "game paper java", minecraft.minecraft_menu),
+        ("DKIM mail signing", "opendkim email dns", lambda: dkim.setup_dkim(input("  Mail domain: ").strip())),
+        ("Local HTTPS", "ssl local ip testing certificate", lambda: localssl.issue(input("  Domain or IP: "))),
+        ("Storage and NAS", "disk share samba nfs smart files recycle", storage.storage_menu),
         ("Settings", "color banner preferences", settings_menu),
         ("Help", "keys", menus.show_help),
     ]

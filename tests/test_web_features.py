@@ -27,7 +27,7 @@ class TestActions(unittest.TestCase):
     @unittest.skipUnless(os.path.isdir(WEB), "web_config not present")
     def test_every_action_used_by_the_page_exists(self):
         used = set()
-        for name, pattern in (("index.html", r'name="action" value="((?:app|image|backup|cert)_\w+|stats|security|health|alerts|auto_updates|fail2ban|swap)"'),
+        for name, pattern in (("index.html", r'name="action" value="((?:app|image|backup|cert|mc|dkim|share|nfs|snapshot)_\w+|audit|doctor|password|disks|disk_health|big_files|recycle_empty|banner|local_cert|stats|security|health|alerts|auto_updates|fail2ban|swap)"'),
                               ("features.js", r"zmForm\('(\w+)'")):
             with open(os.path.join(WEB, name), encoding="utf-8") as f:
                 used |= set(re.findall(pattern, f.read()))

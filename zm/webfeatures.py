@@ -1,6 +1,20 @@
 """Web UI endpoints for the App Store, images, backups, certificates and server care."""
 from __future__ import annotations
 
+from . import webauth
+
+from . import safety
+
+from . import auth
+
+from . import storage
+
+from . import minecraft
+
+from . import localssl
+
+from . import dkim
+
 from . import apps
 from . import backups
 from . import care
@@ -22,6 +36,9 @@ def state() -> dict:
         "apps": [{"name": n, "about": about, "port": port, "installed": n in have}
                  for n, (about, port, _) in apps.APPS.items()],
         "images": images,
+        "servers": minecraft.servers(),
+        "shares": storage.shares(),
+        "snapshots": [s["id"] for s in safety.snapshot_list()],
         "backups": backups.list_backups(),
         "scheduled": timer.stdout.strip() == "enabled",
     }
@@ -75,7 +92,95 @@ def _unschedule(data):
     return True
 
 
+def _minecraft_create(d):
+    try:
+        port, memory = int(d.get("port") or 25565), int(d.get("memory") or 2)
+    except ValueError:
+        core.err("Port and memory must be numbers.")
+        return False
+    return minecraft.create(str(d.get("name", "")).strip().lower(), d.get("eula") == "on", port, memory,
+                            str(d.get("type") or "PAPER"), str(d.get("version") or "LATEST").upper())
+
+
+def _mc_name(d):
+    return str(d.get("name", "")).strip().lower()
+
+
+def _share_name(d):
+    return str(d.get("name", "")).strip().lower()
+
+
+def _snapshot_restore(d):
+    snap = str(d.get("id", ""))
+    if snap not in [s.get("id") for s in safety.snapshot_list()]:
+        core.err("Choose a saved snapshot.")
+        return False
+    preview = d.get("preview") == "on" or core.DRY_RUN
+    if not preview and not safety.cli_snapshot_create("before restore"):
+        core.err("Could not save the current settings first, so nothing was restored.")
+        return False
+    return safety.snapshot_restore(snap, dry_run=preview)
+
+
+def _doctor(d):
+    safety.cli_doctor(None, fix=d.get("fix") == "on")
+    return True
+
+
+def _password(d):
+    new = str(d.get("password", ""))
+    if not webauth.stored_hash():
+        core.err("Set the first password from the terminal: sudo zervermanager passwd")
+        return False
+    if len(new) < 8 or new != d.get("repeat"):
+        core.err("Passwords must match and have at least 8 characters.")
+        return False
+    if not core.DRY_RUN:
+        auth.auth_reset(new)
+    core.ok("Password changed. Your browser will ask you to sign in again.")
+    return True
+
+
+def _mc_volume(action):
+    def run(d):
+        name = _mc_name(d)
+        if name not in minecraft.servers():
+            core.err("No such Minecraft server.")
+            return False
+        if action == "logs":
+            return apps.show_logs(f"mc-{name}")
+        if action == "backup":
+            return apps.backup_app(f"mc-{name}")
+        return apps.remove_app(f"mc-{name}", d.get("delete_data") == "on")
+    return run
+
+
 ACTIONS = {
+    "snapshot_create": lambda d: bool(safety.cli_snapshot_create(str(d.get("label", ""))[:60])),
+    "snapshot_diff": lambda d: safety.cli_snapshot_diff(str(d.get("id", ""))) or True,
+    "snapshot_restore": _snapshot_restore,
+    "audit": lambda d: safety.cli_audit_tail(50) or True,
+    "doctor": _doctor,
+    "password": _password,
+    "mc_logs": _mc_volume("logs"),
+    "mc_backup": _mc_volume("backup"),
+    "mc_remove": _mc_volume("remove"),
+    "disks": lambda d: storage.show_disks(),
+    "disk_health": lambda d: storage.check_disks(),
+    "share_add": lambda d: storage.add_share(_share_name(d), str(d.get("user", "")).strip().lower(),
+                                             str(d.get("password", "")), d.get("timemachine") == "on"),
+    "share_remove": lambda d: storage.remove_share(_share_name(d)),
+    "nfs_add": lambda d: storage.add_export(_share_name(d), str(d.get("network", "")).strip()),
+    "nfs_remove": lambda d: storage.remove_export(_share_name(d)),
+    "big_files": lambda d: storage.big_files(str(d.get("path", "")).strip() or storage.SHARE_ROOT),
+    "recycle_empty": lambda d: storage.empty_recycle(),
+    "banner": lambda d: storage.login_banner(d.get("state") == "on"),
+    "mc_create": _minecraft_create,
+    "mc_power": lambda d: minecraft.power(_mc_name(d), d.get("do", "")),
+    "mc_command": lambda d: minecraft.command(_mc_name(d), str(d.get("command", ""))),
+    "mc_list": lambda d: print("Servers: " + (", ".join(minecraft.servers()) or "none")) or True,
+    "dkim_setup": lambda d: dkim.setup_dkim(str(d.get("domain", "")).strip()),
+    "local_cert": lambda d: localssl.issue(str(d.get("name", ""))),
     "app_install": lambda d: apps.install_app(d.get("name", "")),
     "app_update": lambda d: apps.update_app(d.get("name", "")),
     "app_backup": lambda d: apps.backup_app(d.get("name", "")),

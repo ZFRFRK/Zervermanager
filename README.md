@@ -4,7 +4,7 @@
 
 **A Debian and Ubuntu Server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
 
-[![Version](https://img.shields.io/badge/Version-1.9.0-informational.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.2.0-informational.svg)](#)
 [![License: AGPL v3 + Additional Terms](https://img.shields.io/badge/License-AGPLv3%20%2B%20Additional%20Terms-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Debian and Ubuntu Server](https://img.shields.io/badge/Platform-Debian%20%7C%20Ubuntu%20Server-A81D33?logo=linux&logoColor=white)](https://www.debian.org/)
@@ -80,6 +80,14 @@ Run as `sudo python3 zervermanager.py <command>`. Options can go before or after
 | `backup restore NAME` | Extract a backup to `/root/zervermanager-restore/` for review |
 | `version` or `--version` | Show the version |
 | `status` | Show usage and service states, then exit |
+| `dkim DOMAIN` | Sign a domain's outgoing mail |
+| `minecraft create NAME --accept-eula` | Create a server (`--port=`, `--memory=`, `--type=`, `--version=`) |
+| `minecraft start`, `stop`, `restart NAME` | Control a server |
+| `minecraft command NAME TEXT` | Run a console command |
+| `storage` | Show disk usage and drives |
+| `share add NAME USER [--timemachine]` | Create a file share |
+| `share list`, `share remove NAME` | List or remove shares |
+| `nfs add NAME NETWORK`, `nfs remove NAME` | Manage NFS exports |
 | `app list` | List apps and which are installed |
 | `app install NAME` | Install an app (needs Docker) |
 | `app update NAME` / `app backup NAME` | Update an app, or back up its data |
@@ -104,6 +112,8 @@ Run as `sudo python3 zervermanager.py <command>`. Options can go before or after
 | `9`, `a` | App Store |
 | `10`, `s` | Server care |
 | `11`, `c` | Settings: colors, banner, screen clearing, start mode |
+| `12`, `m` | Minecraft |
+| `13`, `n` | Storage and NAS |
 | `0`, `q` | Exit |
 
 Type a word such as `ssl`, `firewall` or `backup` to jump straight there. Type `/` to list every destination.
@@ -124,6 +134,8 @@ Type a word such as `ssl`, `firewall` or `backup` to jump straight there. Type `
 | Terminal | Use a shell on the server |
 
 The **Docker** page has App Store and Images tabs. **Server control** has Server care, Backups and Certificates tabs.
+
+**Server control > Recovery** takes, compares and restores configuration snapshots, runs the doctor, shows the audit log and changes the web password. The first password must be set from the terminal.
 
 Press `g` then a letter to move between pages. In the terminal, paste with `Ctrl+V`, right-click or **Paste**.
 
@@ -155,6 +167,36 @@ Press `s` to run a security check, set up Discord, Slack or ntfy alerts (checked
 Before you start, point the domain's DNS record at the server's public IP and allow ports 80 and 443 through your router or cloud firewall. Then create the site and run `cert`, or pick Let's Encrypt in the menus.
 
 To practise without hitting rate limits, get an untrusted test certificate with `sudo ZM_CERT_STAGING=1 python3 zervermanager.py cert DOMAIN EMAIL`. To replace it with a real one, run `sudo certbot delete --cert-name DOMAIN` first, then `cert` again.
+
+## Local HTTPS for testing
+
+`cert` also works with IP addresses and private names such as `myserver.local`. These are signed by the server's own certificate authority, because Let's Encrypt cannot verify them.
+
+```bash
+sudo zervermanager cert myserver.local you@example.com
+sudo zervermanager cert 192.168.1.10 you@example.com
+```
+
+Create the site first. Import `/etc/zervermanager/ca/ca.crt` on each testing device, or the browser will warn you. A `.local` name must also resolve on that device, through mDNS or its hosts file. Certificates last 397 days; run the command again to renew.
+
+## Mail signing (DKIM)
+
+Install the mail server, then run `sudo zervermanager dkim example.com`, or choose option 6 in the mail menu. If this server hosts the domain's DNS zone, the record is added for you. Otherwise, add the TXT record it prints at your DNS provider. `.local` mail is signed too, but only servers that can read your DNS can verify it.
+
+## Minecraft
+
+Install Docker, then press `m`, or open **Docker > Minecraft** in the web UI. You must accept the Minecraft EULA. The server port is open to your network, and Docker bypasses ufw rules, so turn on a whitelist: `whitelist on`, then `whitelist add NAME`. Back up the world from the Minecraft menu.
+
+## Storage and NAS
+
+Press `n`, or open **Server control > Storage** in the web UI.
+
+- **File shares** (Samba) for Windows, macOS and Linux, each with its own user. Deleted files go to a `.recycle` folder, and a share can serve as a macOS Time Machine disk.
+- **NFS exports** for Linux clients on a private network.
+- **Disk tools:** usage bars, SMART health and a large-file finder.
+- **Login summary:** uptime, memory, disk space and failed services shown at SSH login.
+
+Files live in `/srv/shares`. **Scheduled backups do not include them**, so copy important files to another disk or machine. Disks are never formatted or partitioned by this program.
 
 ## Backups
 

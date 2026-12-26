@@ -6,7 +6,13 @@ async function zmFeature(event, terminalId, question) {
     event.preventDefault();
     const form = event.target;
     if (question && await showConfirm(question) !== true) return;
-    await submitApiForm({ preventDefault() {}, target: form }, ZM_FEATURES_URL, terminalId);
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;     // long installs must not be started twice
+    try {
+        await submitApiForm({ preventDefault() {}, target: form }, ZM_FEATURES_URL, terminalId);
+    } finally {
+        button.disabled = false;
+    }
     loadFeatures();
 }
 
@@ -63,7 +69,14 @@ async function loadFeatures() {
         return;
     }
     const appGrid = document.getElementById('app-grid');
+    const firstRender = !appGrid.children.length;
     appGrid.innerHTML = data.apps.map(zmAppCard).join('');
+    if (firstRender) zmStagger(appGrid.children);
+    document.querySelectorAll('[data-options]').forEach(list => {
+        const chosen = list.value;
+        list.innerHTML = data[list.dataset.options].map(n => `<option>${escapeHtml(n)}</option>`).join('');
+        if (chosen && data[list.dataset.options].includes(chosen)) list.value = chosen;
+    });
     document.getElementById('image-tbody').innerHTML = data.images.length
         ? data.images.map(zmImageRow).join('')
         : '<tr><td colspan="3" class="text-center">No images found.</td></tr>';
@@ -73,7 +86,15 @@ async function loadFeatures() {
         data.backups.map(n => `<option>${escapeHtml(n)}</option>`).join('');
 }
 
+/* Cards rise in one after another, once. Skipped if the user prefers less motion. */
+function zmStagger(elements) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    Array.from(elements).forEach((el, i) => el.animate(
+        [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 240, delay: i * 40, easing: 'ease-out', fill: 'backwards' }));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-tab="apps"], [data-tab="images"], [data-tab="backups"]')
+    document.querySelectorAll('[data-tab="apps"], [data-tab="images"], [data-tab="backups"], [data-tab="recovery"], [data-tab="storage"], [data-tab="minecraft"]')
         .forEach(tab => tab.addEventListener('click', loadFeatures));
 });

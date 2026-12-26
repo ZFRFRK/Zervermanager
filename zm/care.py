@@ -1,6 +1,8 @@
 """Server care: security check, health alerts, updates, fail2ban and swap."""
 from __future__ import annotations
 
+from . import storage
+
 import json
 import os
 import re
@@ -76,7 +78,7 @@ def send_alert(text: str) -> bool:
 
 
 def check_health(alert: bool = False) -> int:
-    problems = health_problems()
+    problems = health_problems() + storage.problems()
     for problem in problems:
         core.warn(problem)
     if not problems:

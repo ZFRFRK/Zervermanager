@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import dkim
+
 import glob
 import os
 import re
@@ -1136,6 +1138,7 @@ def mail_server_menu():
         print("3. Delete Mail User")
         print("4. List Mail Users")
         print("5. Delete Mail Services")
+        print("6. Sign mail with DKIM (OpenDKIM)")
         print("0. Back")
 
         choice = input("  \nChoice: ").strip()
@@ -1143,7 +1146,9 @@ def mail_server_menu():
             core.warn("Please enter a number.")
             continue
 
-        if choice == "1":
+        if choice == "6":
+            dkim.setup_dkim(input("  Mail domain: ").strip())
+        elif choice == "1":
             setup_mail_server()
         elif choice == "2":
             add_mail_user()

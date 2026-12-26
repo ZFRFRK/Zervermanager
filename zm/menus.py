@@ -203,7 +203,7 @@ def show_help():
     input("  Press Enter to return to the main menu...")
 
 
-MENU_ALIASES = {"q": "0", "h": "6", "?": "6", "b": "8", "a": "9", "s": "10", "c": "11"}
+MENU_ALIASES = {"q": "0", "h": "6", "?": "6", "b": "8", "a": "9", "s": "10", "c": "11", "m": "12", "n": "13"}
 
 
 def show_dashboard():
@@ -233,7 +233,8 @@ def display_main_menu() -> str:
             "3  Make services        7  Docker",
             "4  Manage Server        8  Backups          (b)",
             "9  App Store   (a)    10 Server care  (s)",
-            "11 Settings    (c)    0  Exit         (q)",
+            "11 Settings    (c)    12 Minecraft   (m)",
+            "13 Storage, NAS  (n)    0  Exit         (q)",
             "",
             f"{C.DIM}Type a word to search, such as ssl or backup{C.RESET}"], "Menu")
     choice = input("  Choice: ").strip().lower()
