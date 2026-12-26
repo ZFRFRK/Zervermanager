@@ -14,7 +14,7 @@ from . import webauth
 
 ALERT_FILE = "/etc/zervermanager/alerts.json"
 UNIT = "/etc/systemd/system/zervermanager-health"
-WATCHED = ("apache2", "nginx", "mariadb", "bind9", "postfix", "dovecot", "docker")
+WATCHED = ("apache2", "nginx", "mariadb", "named", "postfix", "dovecot", "docker")
 
 
 def security_report() -> list:

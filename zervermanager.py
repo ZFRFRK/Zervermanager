@@ -12,7 +12,7 @@ import types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 _MODULES = [importlib.import_module("zm." + name) for name in (
-    'constants', 'certs', 'webauth', 'apps', 'care', 'webfeatures', 'auth', 'safety', 'webapi', 'core', 'ui', 'terms', 'backups', 'sitemeta', 'apache', 'nginx', 'dns', 'apache_sites', 'nginx_sites', 'proxy_sites', 'docker', 'wordpress', 'network', 'system', 'menus', 'mariadb', 'mail', 'services', 'metrics', 'terminal', 'webserver', 'netaccess', 'qrcodegen', 'cli',
+    'constants', 'certs', 'webauth', 'apps', 'care', 'webfeatures', 'prefs', 'auth', 'safety', 'webapi', 'core', 'ui', 'terms', 'backups', 'sitemeta', 'apache', 'nginx', 'dns', 'apache_sites', 'nginx_sites', 'proxy_sites', 'docker', 'wordpress', 'network', 'system', 'menus', 'mariadb', 'mail', 'services', 'metrics', 'terminal', 'webserver', 'netaccess', 'qrcodegen', 'cli',
 )]
 
 

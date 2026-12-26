@@ -21,6 +21,8 @@
 | `qrcodegen` | Third-party QR code library |
 | `apps` | App Store (Compose projects) |
 | `care` | Security, health alerts, updates, fail2ban, swap |
+| `prefs` | Settings menu and menu search |
+| `webfeatures` | Actions behind the newer web tabs |
 
 ## Rules when editing
 

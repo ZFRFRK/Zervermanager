@@ -115,3 +115,6 @@ id_ed25519*
 *.tar.gz
 *.tgz
 
+*.sh text eol=lf
+*.bash text eol=lf
+

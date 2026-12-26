@@ -4,7 +4,7 @@
 
 **A Debian and Ubuntu Server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
 
-[![Version](https://img.shields.io/badge/Version-1.8.0-informational.svg)](#)
+[![Version](https://img.shields.io/badge/Version-1.9.0-informational.svg)](#)
 [![License: AGPL v3 + Additional Terms](https://img.shields.io/badge/License-AGPLv3%20%2B%20Additional%20Terms-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Debian and Ubuntu Server](https://img.shields.io/badge/Platform-Debian%20%7C%20Ubuntu%20Server-A81D33?logo=linux&logoColor=white)](https://www.debian.org/)
@@ -15,7 +15,20 @@ No `pip` installs.
 
 > **Security:** the web UI includes a shell, usually as root, and has **no password until you set one** with `sudo python3 zervermanager.py passwd`. It uses plain HTTP, so use it only on a trusted network or over Tailscale.
 
+## Install
+
+```bash
+git clone https://github.com/ZFRFRK/Zervermanager.git
+cd Zervermanager
+sudo bash install.sh
+sudo zervermanager
+```
+
+`install.sh` copies the program to `/opt/zervermanager/app`, adds the `zervermanager` command and tab completion. Run it again to update. `sudo bash install.sh --uninstall` removes the program and keeps your data.
+
 ## Quick start
+
+To run without installing:
 
 ```bash
 git clone https://github.com/ZFRFRK/Zervermanager.git
@@ -36,6 +49,7 @@ Every command needs `sudo`.
 
 | Option | Effect | Example |
 |---|---|---|
+| `--no-color` | Plain output (`NO_COLOR` also works) | `sudo zervermanager status --no-color` |
 | `--dry-run` | Preview without running commands | `sudo python3 zervermanager.py --dry-run` |
 | `--listen ADDRESS` | Web UI listen address (default `0.0.0.0`) | `sudo python3 zervermanager.py --listen 127.0.0.1` |
 | `ZM_PORT=PORT` | Preferred web UI port (default `8090`) | `sudo ZM_PORT=9000 python3 zervermanager.py` |
@@ -44,7 +58,7 @@ If the port is busy, you can free it or use the next available one.
 
 ## Commands
 
-Run as `sudo python3 zervermanager.py <command>`. The command must come before any option.
+Run as `sudo python3 zervermanager.py <command>`. Options can go before or after the command.
 
 | Command | Effect |
 |---|---|
@@ -65,6 +79,7 @@ Run as `sudo python3 zervermanager.py <command>`. The command must come before a
 | `backup` / `backup list` | Back up now, or list backups |
 | `backup restore NAME` | Extract a backup to `/root/zervermanager-restore/` for review |
 | `version` or `--version` | Show the version |
+| `status` | Show usage and service states, then exit |
 | `app list` | List apps and which are installed |
 | `app install NAME` | Install an app (needs Docker) |
 | `app update NAME` / `app backup NAME` | Update an app, or back up its data |
@@ -88,7 +103,10 @@ Run as `sudo python3 zervermanager.py <command>`. The command must come before a
 | `8`, `b` | Backups |
 | `9`, `a` | App Store |
 | `10`, `s` | Server care |
+| `11`, `c` | Settings: colors, banner, screen clearing, start mode |
 | `0`, `q` | Exit |
+
+Type a word such as `ssl`, `firewall` or `backup` to jump straight there. Type `/` to list every destination.
 
 ## Web UI
 
@@ -165,6 +183,15 @@ Zervermanager targets server operating systems.
 | Not supported | Desktop editions and desktop-focused distributions |
 
 On Ubuntu, network settings use netplan.
+
+## Languages
+
+| Language | Used for |
+|---|---|
+| Python | The program |
+| JavaScript, HTML, CSS | The web UI |
+| Bash | Installer and tab completion |
+| Go (experimental) | `experiments/zm-status`, a small JSON status tool. Nothing depends on it: `cd experiments/zm-status && go run .` |
 
 ## Development
 

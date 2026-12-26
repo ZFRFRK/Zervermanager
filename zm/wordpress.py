@@ -276,8 +276,11 @@ def create_nginx_wordpress_site():
             
         fpm_socket = nginx.find_php_fpm_socket()
         if fpm_socket == "127.0.0.1:9000":
+            version = nginx.get_php_version()
             codename = system.detect_codename()
-            if codename == "bullseye":
+            if version:
+                fpm_socket = f"/run/php/php{version}-fpm.sock"
+            elif codename == "bullseye":
                 fpm_socket = "/run/php/php7.4-fpm.sock"
             elif codename == "trixie":
                 fpm_socket = "/run/php/php8.3-fpm.sock"

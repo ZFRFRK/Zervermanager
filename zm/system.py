@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from . import network
+
+import re
+
 import os
 
 from . import apache
@@ -168,7 +172,7 @@ def fix_dpkg():
 
 def ensure_dependencies(auto_install=True):
     """Check Apache2 and BIND9 are installed; auto-install any that are missing."""
-    packages = ["apache2", "bind9", "ifupdown", "mariadb-server"]
+    packages = required_packages()
     # One query for all four. Unknown packages only add a line on stderr.
     result = core.run(["dpkg-query", "-W", "-f=${Package}\t${Status}\n", *packages])
     installed = {line.split("\t")[0] for line in result.stdout.splitlines()
@@ -216,6 +220,23 @@ def ensure_dependencies(auto_install=True):
 
     print()
     return []
+
+
+def is_ubuntu_lts(os_name: str) -> bool:
+    """The Ubuntu Server LTS releases this program targets."""
+    return re.search(r"ubuntu (22|24|26)\.04", os_name.lower()) is not None
+
+
+def has_desktop() -> bool:
+    return any(core.is_installed(p) for p in ("ubuntu-desktop", "ubuntu-desktop-minimal"))
+
+
+def required_packages() -> list:
+    packages = ["apache2", "bind9", "mariadb-server"]
+    # ifupdown competes with netplan, which Ubuntu Server uses.
+    if not network.detect_netplan():
+        packages.insert(2, "ifupdown")
+    return packages
 
 
 def detect_codename():

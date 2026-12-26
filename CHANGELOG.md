@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0
+
+### Added
+- `install.sh` installer and Bash tab completion.
+- Menu search, a Settings menu, a `status` command and `--no-color`.
+- Experimental Go status tool in `experiments/zm-status`.
+
+### Fixed
+- Closed input (a dropped session) now exits cleanly.
+- `--dry-run` works before or after a command.
+
 ## 1.8.0
 
 ### Added

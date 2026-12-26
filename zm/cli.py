@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import prefs
+
 from . import apps
 from . import care
 
@@ -31,12 +33,15 @@ from .constants import C
 
 #  Entry point
 
-COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup", "app", "security", "health")
+COMMANDS = ("snapshot", "audit", "doctor", "safe-mode", "passwd", "cert", "backup", "app", "security", "health", "status")
 
 
 def run_command(args: list) -> int:
     """passwd, cert and backup. Returns the exit status."""
     command, rest = args[0], [a for a in args[1:] if a != "--dry-run"]
+    if command == "status":
+        menus.show_dashboard()
+        return 0
     if command == "security":
         findings = care.security_report()
         for passed, finding in findings:
@@ -106,6 +111,11 @@ def main():
     if "--dry-run" in sys.argv:
         core.DRY_RUN = True
         core.warn("DRY-RUN mode active — no commands will be executed.")
+        sys.argv = [a for a in sys.argv if a != "--dry-run"]
+    if "--no-color" in sys.argv:
+        os.environ["NO_COLOR"] = "1"
+        sys.argv = [a for a in sys.argv if a != "--no-color"]
+    prefs.load()
 
     is_root = hasattr(os, "geteuid") and os.geteuid() == 0
 
@@ -125,7 +135,7 @@ def main():
         print("This script must be run as root on Linux. Use sudo.")
         sys.exit(1)
 
-    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup", "app", "security", "health"):
+    if len(sys.argv) >= 2 and sys.argv[1] in ("passwd", "cert", "backup", "app", "security", "health", "status"):
         sys.exit(run_command(sys.argv[1:]))
 
     # snapshot CLI
@@ -135,7 +145,7 @@ def main():
         elif sub == "create": safety.cli_snapshot_create(" ".join(sys.argv[3:]))
         elif sub == "diff" and len(sys.argv) > 3: safety.cli_snapshot_diff(sys.argv[3])
         elif sub == "restore" and len(sys.argv) > 3:
-            dry = "--dry-run" in sys.argv
+            dry = core.DRY_RUN
             safety.cli_snapshot_restore(sys.argv[3], dry_run=dry)
         sys.exit(0)
 
@@ -177,15 +187,17 @@ def main():
 
     menus.show_loading_screen()
 
-    print("\n  " + C.BOLD + "How would you like to use Zervermanager?" + C.RESET)
-    print("  1. Web Configuration UI (Recommended)")
-    print("  2. Command Line Interface (CLI)")
-    while True:
-        ui_choice = input("  Choice [1]: ").strip() or "1"
-        if ui_choice in ("1", "2"):
-            break
-        core.warn("Please enter 1 or 2.")
-        
+    ui_choice = {"web": "1", "cli": "2"}.get(prefs.current["start"])
+    if not ui_choice:
+        print("\n  " + C.BOLD + "How would you like to use Zervermanager?" + C.RESET)
+        print("  1. Web Configuration UI (Recommended)")
+        print("  2. Command Line Interface (CLI)")
+        while True:
+            ui_choice = input("  Choice [1]: ").strip() or "1"
+            if ui_choice in ("1", "2"):
+                break
+            core.warn("Please enter 1 or 2.")
+
     if ui_choice == "1":
         netaccess.start_web_ui()
         return
@@ -198,7 +210,8 @@ def main():
             continue
 
         if not choice.isdigit():
-            core.warn("Please enter a number.")
+            if choice:                  # words search the menus; Enter just redraws
+                prefs.run_search(choice)
             continue
 
         if choice == "1":
@@ -221,6 +234,8 @@ def main():
             apps.apps_menu()
         elif choice == "10":
             care.care_menu()
+        elif choice == "11":
+            prefs.settings_menu()
         elif choice == "0":
             menus._shutdown()
         else:
@@ -233,6 +248,9 @@ def entry():
         main()
     except KeyboardInterrupt:
         print("\n  [!] Exiting gracefully...")
+        sys.exit(0)
+    except EOFError:                # input closed, for example a dropped SSH session
+        print()
         sys.exit(0)
     except Exception as e:
         import traceback

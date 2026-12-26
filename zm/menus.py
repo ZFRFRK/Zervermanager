@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import prefs
+
 import shutil
 import sys
 
@@ -20,19 +22,23 @@ def show_loading_screen():
 
     if status == "supported":
         print(f"  {C.GREEN}[✔] Compatible OS: {os_name}{C.RESET}")
+    elif status == "ubuntu" and system.is_ubuntu_lts(os_name):
+        print(f"  {C.GREEN}[✔] Compatible OS: {os_name}{C.RESET}")
+        if system.has_desktop():
+            core.warn("A desktop environment is installed. This program is meant for Ubuntu Server.")
     elif status == "ubuntu":
-        print(f"  {C.YELLOW}[!] Ubuntu detected — experimental/unsupported, proceed at your own risk{C.RESET}")
+        core.warn(f"{os_name} is not a supported server release. Use Ubuntu Server 22.04, 24.04 or 26.04 LTS.")
         if not core.prompt_confirm("Do you want to proceed anyway?", default="no"):
             _shutdown()
     elif status == "uncertain":
         print(f"  {C.YELLOW}[~] Supported (uncertain): {os_name}{C.RESET}")
         print(f"\n  {C.YELLOW}[!] This OS may work but has not been fully tested.{C.RESET}")
-        print("      Some features may behave differently from Debian 11/12/13.\n")
+        print("      Some features may behave differently on this release.\n")
         if not core.prompt_confirm("Do you want to proceed anyway?", default="yes"):
             _shutdown()
     else:
         core.err(f"Unsupported OS: {os_name}")
-        core.warn("This server manager is built for Debian 11/12/13.\n      Running it on this OS is likely to cause configuration failures.\n")
+        core.warn("This program supports Debian 11-13 and Ubuntu Server LTS.\n      Running it on this OS is likely to cause configuration failures.\n")
         if not core.prompt_confirm("Do you want to proceed anyway?", default="no"):
             _shutdown()
 
@@ -48,6 +54,8 @@ def show_loading_screen():
     }
 
     for pkg, label in dependencies.items():
+        if pkg not in system.required_packages():
+            continue
         if pkg not in missing:
             core.ok(f"{label}: Installed")
         else:
@@ -187,17 +195,19 @@ def show_help():
             "8  Backups, manual and scheduled (b)",
             "9  App Store (a)",
             "10 Server care: security, alerts, swap (s)",
+            "11 Settings (c)",
             "0  Exit (q)",
+            "Type any word to search, or / to list everything",
             "",
             "Run with --dry-run to preview commands."], "Help")
     input("  Press Enter to return to the main menu...")
 
 
-MENU_ALIASES = {"q": "0", "h": "6", "?": "6", "b": "8", "a": "9", "s": "10"}
+MENU_ALIASES = {"q": "0", "h": "6", "?": "6", "b": "8", "a": "9", "s": "10", "c": "11"}
 
 
-def display_main_menu() -> str:
-    """Render the dashboard and menu; return the choice with shortcuts resolved."""
+def show_dashboard():
+    """Usage bars and service states."""
     states = core.service_statuses(["apache2", "nginx", "bind9", "mariadb"])
     dots = "  ".join(f"{C.GREEN if st == 'running' else C.RED}●{C.RESET} {n}"
                      for n, st in states.items())
@@ -211,12 +221,21 @@ def display_main_menu() -> str:
             dots,
             f"{C.DIM}{get_os_version()}  ·  up {metrics.get_system_uptime()['formatted']}{C.RESET}"],
            "Server Manager")
+
+
+def display_main_menu() -> str:
+    """Render the dashboard and menu; return the choice with shortcuts resolved."""
+    if prefs.current["clear"]:
+        print("\033[2J\033[H", end="")
+    show_dashboard()
     ui.ui_box(["1  Make Site            5  Reload all services",
             "2  Manage MariaDB       6  Help             (h)",
             "3  Make services        7  Docker",
             "4  Manage Server        8  Backups          (b)",
             "9  App Store   (a)    10 Server care  (s)",
-            "0  Exit             (q)"], "Menu")
+            "11 Settings    (c)    0  Exit         (q)",
+            "",
+            f"{C.DIM}Type a word to search, such as ssl or backup{C.RESET}"], "Menu")
     choice = input("  Choice: ").strip().lower()
     return MENU_ALIASES.get(choice, choice)
 

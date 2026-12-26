@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+import re
+
+import ipaddress
+
+import glob
+
 import os
 import shutil
 import subprocess
@@ -171,6 +177,13 @@ def show_current_ip_config():
             print(f"  {C.DIM}{line}{C.RESET}")
 
     print()
+    if detect_netplan():
+        for path in sorted(glob.glob(os.path.join(NETPLAN_DIR, "*.yaml"))):
+            print(f"  {C.BOLD}{path}:{C.RESET}")
+            with open(path) as f:
+                print(f.read())
+        return
+
     content = _read_interfaces()
 
     if content:
@@ -320,8 +333,85 @@ def restore_interfaces_backup():
     _apply_networking("", backup)
 
 
+NETPLAN_DIR = "/etc/netplan"
+NETPLAN_FILE = "99-zervermanager.yaml"
+
+
 def detect_netplan():
-    return os.path.isdir("/etc/netplan")
+    return bool(glob.glob(os.path.join(NETPLAN_DIR, "*.yaml")))
+
+
+def current_dns(path: str = "/run/systemd/resolve/resolv.conf") -> list:
+    try:
+        with open(path) as f:
+            return [line.split()[1] for line in f if line.startswith("nameserver ")]
+    except OSError:
+        return []
+
+
+def netplan_yaml(iface: str, address: str = "", gateway: str = "", dns=()) -> str:
+    """DHCP when `address` is empty. Every value is validated before it reaches the YAML."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", iface):
+        raise ValueError("Invalid interface name.")
+    lines = ["network:", "  version: 2", "  ethernets:", f"    {iface}:"]
+    if not address:
+        return "\n".join(lines + ["      dhcp4: true"]) + "\n"
+    lines += ["      dhcp4: false", f'      addresses: ["{ipaddress.ip_interface(address).with_prefixlen}"]']
+    if gateway:
+        lines += ["      routes:", "        - to: default", f'          via: "{ipaddress.ip_address(gateway)}"']
+    if dns:
+        servers = ", ".join(f'"{ipaddress.ip_address(d)}"' for d in dns)
+        lines += ["      nameservers:", f"        addresses: [{servers}]"]
+    return "\n".join(lines) + "\n"
+
+
+def apply_netplan(content) -> bool:
+    """Write (or remove, if None) our netplan file; roll back if netplan rejects it."""
+    path = os.path.join(NETPLAN_DIR, NETPLAN_FILE)
+    if core.DRY_RUN:
+        core.step(f"[dry-run] Would update {path} and run netplan apply")
+        return True
+    previous = None
+    if os.path.exists(path):
+        with open(path) as f:
+            previous = f.read()
+
+    def put(text):
+        if text is None:
+            if os.path.exists(path):
+                os.remove(path)
+            return
+        with open(path, "w") as f:
+            f.write(text)
+        os.chmod(path, 0o600)       # netplan warns about world-readable files
+
+    put(content)
+    result = core.run(["netplan", "generate"])
+    if result.returncode != 0:
+        put(previous)
+        core.err(f"Netplan rejected the configuration:\n{result.stderr.strip()}")
+        return False
+    result = core.run(["netplan", "apply"])
+    if result.returncode != 0:
+        core.err(result.stderr.strip())
+        return False
+    core.ok("Network configuration applied.")
+    return True
+
+
+def web_netplan(action: str, iface: str, ip: str = "", netmask: str = "", gateway: str = "") -> bool:
+    """The web network form on netplan systems."""
+    try:
+        if action == "restore":
+            return apply_netplan(None)
+        if action == "dhcp":
+            return apply_netplan(netplan_yaml(iface))
+        address = ip if "/" in ip else f"{ip}/{netmask or '255.255.255.0'}"
+        # A static address drops the DHCP-provided resolvers, so keep the current ones.
+        return apply_netplan(netplan_yaml(iface, address, gateway, current_dns()))
+    except ValueError as e:
+        core.err(str(e))
+        return False
 
 def _pick_netplan_interface():
     result = subprocess.run(["ip", "-o", "link", "show"], capture_output=True, text=True)
@@ -365,39 +455,11 @@ def set_netplan_static():
     new_gw = input("  Gateway: ").strip()
     new_dns = input("  DNS servers (comma separated, e.g. 8.8.8.8, 8.8.4.4): ").strip()
 
-    routes_block = f"\n      routes:\n        - to: default\n          via: {new_gw}" if new_gw else ""
-    
-    if new_dns:
-        dns_list = ", ".join(f'"{d.strip()}"' for d in new_dns.split(","))
-        dns_block = f"\n      nameservers:\n        addresses: [{dns_list}]"
-    else:
-        dns_block = ""
-
-    yaml_content = f"""network:
-  version: 2
-  renderer: networkd
-  ethernets:
-    {iface_name}:
-      dhcp4: false
-      addresses:
-        - {new_addr}{routes_block}{dns_block}
-"""
-    yaml_path = "/etc/netplan/99-zervermanager.yaml"
-    
-    if core.DRY_RUN:
-        core.step(f"[dry-run] Would write static config to {yaml_path}")
-    else:
-        with open(yaml_path, "w") as f:
-            f.write(yaml_content)
-        core.step(f"Netplan generated at {yaml_path}")
-        print(f"  {C.CYAN}Applying Netplan...{C.RESET}", end=" ", flush=True)
-        res = core.run(["netplan", "apply"])
-        if res.returncode == 0:
-            print(f"{C.GREEN}✓{C.RESET}")
-            core.ok("Static IP applied.")
-        else:
-            print(f"{C.RED}✗{C.RESET}")
-            core.err(res.stderr.strip())
+    dns = [d.strip() for d in new_dns.split(",") if d.strip()] or current_dns()
+    try:
+        apply_netplan(netplan_yaml(iface_name, new_addr, new_gw, dns))
+    except ValueError as e:
+        core.err(str(e))
 
 
 def set_netplan_dhcp():

@@ -754,7 +754,10 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             elif path == "/api/manage/network":
                 action = data.get("action")
                 iface = data.get("iface", "")
-                if action == "show":
+                if action in ("static", "dhcp", "restore") and network.detect_netplan():
+                    success = network.web_netplan(action, iface, data.get("ip", ""),
+                                                  data.get("netmask", ""), data.get("gateway", ""))
+                elif action == "show":
                     core.run_live(["ip", "addr", "show", iface] if iface else ["ip", "addr", "show"])
                 elif action == "static":
                     ip = data.get("ip", "")
@@ -768,7 +771,8 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                 elif action == "restore":
                     sys.stdin = terminal.MockStdin(["yes"])
                     network.restore_interfaces_backup()
-                success = True
+                if not (action in ("static", "dhcp", "restore") and network.detect_netplan()):
+                    success = True
             elif path == "/api/manage/os":
                 if data.get("action") == "fix_dpkg":
                     system.fix_dpkg()

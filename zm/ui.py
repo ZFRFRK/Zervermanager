@@ -41,7 +41,7 @@ def show_splash():
                 "/___|\\___|_|  \\_/\\___|_|   M A N A G E R"):
         print(f"  {C.CYAN}{C.BOLD}{row}{C.RESET}")
     print()
-    ui_box(["Debian 11/12/13 server setup & management",
+    ui_box(["Debian and Ubuntu Server setup & management",
             f"Version v{constants.SCRIPT_VERSION}  ·  by ZFRFRK",
             "github.com/ZFRFRK/Zervermanager",
             f"{C.DIM}ZFRFRK {core.HEART} Ouzuka Mai{C.RESET}"])

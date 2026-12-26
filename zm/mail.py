@@ -691,26 +691,30 @@ RC_MARKER      = "// Custom settings added by zervermanager"
 DOVECOT_LOCAL  = "/etc/dovecot/conf.d/99-local-mail.conf"
 
 
+def dovecot_is_24() -> bool:
+    """2.4 changed the config syntax. Debian 13 and Ubuntu 26.04 ship it; older releases ship 2.3."""
+    version = core.run(["dpkg-query", "-W", "-f=${Version}", "dovecot-core"]).stdout
+    version = version.split(":")[-1]        # drop the Debian epoch, as in 1:2.3.21
+    return bool(version) and not version.startswith("2.3")
+
+
 def write_dovecot_local_conf(os_status, full_address_login=True):
     core.backup_config(DOVECOT_LOCAL)
     if core.DRY_RUN:
         core.step(f"[dry-run] Would write to {DOVECOT_LOCAL}")
         return
     with open(DOVECOT_LOCAL, "w") as f:
-        if os_status == "ubuntu":
-            # Dovecot 2.4 syntax
+        if dovecot_is_24():
             f.write("mail_driver = maildir\n")
             f.write("mail_path = ~/Maildir\n")
             f.write("mailbox_list_layout = fs\n")
+            f.write("auth_allow_cleartext = yes\n")
         else:
-            # Dovecot 2.3 syntax (Debian)
             f.write("mail_location = maildir:~/Maildir\n")
             if full_address_login:
                 # sign in with tohi@example.com as well as plain "tohi"
                 f.write("auth_username_format = %Ln\n")
-        # auth_username_format is invalid at global scope in Dovecot 2.4 (Ubuntu) and crashes it,
-        # so it is only ever written for the 2.3 branch above.
-        f.write("disable_plaintext_auth = no\n")
+            f.write("disable_plaintext_auth = no\n")
         f.write("ssl = no\n")
 
 
@@ -753,7 +757,7 @@ def restart_mail_services(os_status):
     retry without it, so that line can never leave Dovecot (and therefore webmail) down."""
     core.run(["systemctl", "restart", "postfix"])
     res = core.run(["systemctl", "restart", "dovecot"])
-    if res.returncode != 0 and os_status != "ubuntu" and not core.DRY_RUN:
+    if res.returncode != 0 and not dovecot_is_24() and not core.DRY_RUN:
         core.warn("Dovecot rejected the new configuration — retrying without full-address login...")
         write_dovecot_local_conf(os_status, full_address_login=False)
         res = core.run(["systemctl", "restart", "dovecot"])
