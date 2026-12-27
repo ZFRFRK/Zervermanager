@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0
+
+### Fixed
+- `--dry-run` no longer creates site folders, snapshots or config files.
+- Safe mode now stays on until you turn it off.
+- Docker container logs show in the terminal menu.
+- Doctor skips services that are not installed.
+
+### Added
+- Web: a safe mode switch on the Recovery tab.
+
 ## 2.2.0
 
 ### Fixed

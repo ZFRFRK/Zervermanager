@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import dryrun
+
 from . import storage
 
 from . import minecraft
@@ -167,6 +169,8 @@ def main():
     if "--no-color" in sys.argv:
         os.environ["NO_COLOR"] = "1"
         sys.argv = [a for a in sys.argv if a != "--no-color"]
+    if core.DRY_RUN:
+        dryrun.install()
     prefs.load()
 
     is_root = hasattr(os, "geteuid") and os.geteuid() == 0

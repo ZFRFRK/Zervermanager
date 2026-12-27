@@ -307,7 +307,14 @@ def manage_containers_menu():
                 if follow: cmd.append("-f")
                 cmd.append(name)
                 print(f"\n{C.CYAN}--- Logs for {name} ---{C.RESET}")
-                core.run_live(cmd)
+                if follow:          # stream straight to the terminal until Ctrl+C
+                    try:
+                        subprocess.run(cmd)
+                    except KeyboardInterrupt:
+                        print()
+                else:
+                    result = core.run(cmd)
+                    print(result.stdout + result.stderr)
                 print(f"{C.CYAN}-----------------------{C.RESET}\n")
 
 def docker_oneclick_menu():

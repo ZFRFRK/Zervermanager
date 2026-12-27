@@ -1144,6 +1144,11 @@
                             <div class="btn-row"><button type="submit" class="btn btn-ghost">Restore</button></div>
                         </form>
                         <form onsubmit="zmFeature(event, 'server-term')">
+                            <input type="hidden" name="action" value="safe_mode">
+                            <div class="form-group"><label>Safe mode (recovery actions only)</label><select class="form-control" name="state"><option value="on">On</option><option value="off">Off</option></select></div>
+                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Apply</button></div>
+                        </form>
+                        <form onsubmit="zmFeature(event, 'server-term')">
                             <input type="hidden" name="action" value="doctor">
                             <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="fix"> Restart stopped services</label></div>
                             <div class="btn-row"><button type="submit" class="btn btn-ghost">Run doctor</button></div>

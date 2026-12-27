@@ -155,7 +155,19 @@ def _mc_volume(action):
     return run
 
 
+def _safe_mode(d):
+    on = d.get("state") == "on"
+    (safety.safe_mode_on if on else safety.safe_mode_off)()
+    core.ok(f"Safe mode is {'on' if on else 'off'}.")
+    return True
+
+
+# Still allowed while safe mode is on.
+RECOVERY = {"safe_mode", "snapshot_create", "snapshot_diff", "snapshot_restore", "audit", "doctor", "password"}
+
+
 ACTIONS = {
+    "safe_mode": _safe_mode,
     "snapshot_create": lambda d: bool(safety.cli_snapshot_create(str(d.get("label", ""))[:60])),
     "snapshot_diff": lambda d: safety.cli_snapshot_diff(str(d.get("id", ""))) or True,
     "snapshot_restore": _snapshot_restore,
@@ -213,5 +225,8 @@ def run_action(data: dict) -> bool:
     action = ACTIONS.get(data.get("action"))
     if not action:
         core.err("Unknown action.")
+        return False
+    if safety.is_safe_mode() and data.get("action") not in RECOVERY:
+        core.err("Safe mode is on. Only recovery actions work until you turn it off.")
         return False
     return bool(action(data))

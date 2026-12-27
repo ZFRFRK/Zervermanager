@@ -4,7 +4,7 @@
 
 **A Debian and Ubuntu Server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
 
-[![Version](https://img.shields.io/badge/Version-2.2.0-informational.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.3.0-informational.svg)](#)
 [![License: AGPL v3 + Additional Terms](https://img.shields.io/badge/License-AGPLv3%20%2B%20Additional%20Terms-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Debian and Ubuntu Server](https://img.shields.io/badge/Platform-Debian%20%7C%20Ubuntu%20Server-A81D33?logo=linux&logoColor=white)](https://www.debian.org/)
@@ -50,7 +50,7 @@ Every command needs `sudo`.
 | Option | Effect | Example |
 |---|---|---|
 | `--no-color` | Plain output (`NO_COLOR` also works) | `sudo zervermanager status --no-color` |
-| `--dry-run` | Preview without running commands | `sudo python3 zervermanager.py --dry-run` |
+| `--dry-run` | Preview: no commands run and no files change | `sudo python3 zervermanager.py --dry-run` |
 | `--listen ADDRESS` | Web UI listen address (default `0.0.0.0`) | `sudo python3 zervermanager.py --listen 127.0.0.1` |
 | `ZM_PORT=PORT` | Preferred web UI port (default `8090`) | `sudo ZM_PORT=9000 python3 zervermanager.py` |
 
@@ -94,7 +94,7 @@ Run as `sudo python3 zervermanager.py <command>`. Options can go before or after
 | `app remove NAME` | Remove an app and keep its data |
 | `security` | Check the server's security settings |
 | `health` / `health --alert` | Check disk and services, and optionally send an alert |
-| `safe-mode on` / `safe-mode off` | Turn recovery-only mode on or off |
+| `safe-mode on` / `safe-mode off` | Turn recovery-only mode on or off. It stays on until turned off |
 | `--scheduled-backup` | Run one backup without prompts (used by the timer) |
 
 ## Terminal menu

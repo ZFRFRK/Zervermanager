@@ -27,6 +27,7 @@
 | `dkim` | OpenDKIM setup |
 | `minecraft` | Minecraft servers |
 | `storage` | NAS features |
+| `dryrun` | Blocks file changes and commands during `--dry-run` |
 
 ## Rules when editing
 

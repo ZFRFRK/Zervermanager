@@ -225,7 +225,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
         SAFE_MODE_ALLOWED = {
             "/api/snapshots", "/api/changes", "/api/incidents",
             "/api/doctor", "/api/auth/reset", "/api/confirm",
-            "/api/safe-mode",
+            "/api/safe-mode", "/api/features",
         }
         if safety.is_safe_mode():
             allowed = any(

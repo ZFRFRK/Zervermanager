@@ -1084,16 +1084,32 @@ def _startup_journal_recovery():
             auth._SAFE_MODE = True
 
 
+def _safe_flag() -> str:
+    return os.path.join(constants.ZM_STATE_DIR, "safe-mode")
+
+
 def is_safe_mode() -> bool:
-    return auth._SAFE_MODE
+    return auth._SAFE_MODE or os.path.exists(_safe_flag())
 
 
 def safe_mode_on():
+    """Stays on across restarts until turned off."""
     auth._SAFE_MODE = True
+    try:
+        os.makedirs(constants.ZM_STATE_DIR, mode=0o700, exist_ok=True)
+        with open(_safe_flag(), "w"):
+            pass
+    except OSError as e:
+        core.warn(f"Safe mode could not be saved (use sudo): {e}")
 
 
 def safe_mode_off():
     auth._SAFE_MODE = False
+    try:
+        if os.path.exists(_safe_flag()):
+            os.remove(_safe_flag())
+    except OSError as e:
+        core.warn(f"Safe mode could not be turned off (use sudo): {e}")
 
 
 # Version handshake
@@ -1146,7 +1162,11 @@ def cli_audit_tail(n: int = 50):
 def cli_doctor(subsystems: list[str] | None = None, fix: bool = False):
     """Generalised check/repair."""
     targets = subsystems or ["nginx", "apache2", "named", "postfix", "dovecot"]
+    packages = {"named": "bind9", "dovecot": "dovecot-core"}
     for name in targets:
+        if not core.DRY_RUN and not core.is_installed(packages.get(name, name)):
+            print(f"  - {name}: not installed")
+            continue
         result = auth.validate_subsystem(name)
         if result.ok:
             print(f"  \033[92m✓ {name}: ok\033[0m")
