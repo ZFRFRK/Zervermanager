@@ -91,3 +91,9 @@ Listed by the handler that mentions them. A trailing `/` is a prefix.
 - `/api/terminal/size`
 - `/api/terminal/start`
 - `/api/terminal/stop`
+
+## Feature actions (zm/webfeatures.py)
+
+`GET /api/features` returns the state for the newer tabs. `POST /api/features` takes `{"action": ...}` with one of:
+
+`alerts`, `app_backup`, `app_install`, `app_logs`, `app_publish`, `app_remove`, `app_update`, `audit`, `auto_updates`, `backup_extract`, `backup_now`, `backup_schedule`, `backup_unschedule`, `banner`, `big_files`, `cert_issue`, `cert_renew`, `disk_health`, `disks`, `dkim_setup`, `doctor`, `fail2ban`, `health`, `image_prune`, `image_pull`, `image_remove`, `local_cert`, `mc_backup`, `mc_command`, `mc_create`, `mc_list`, `mc_logs`, `mc_power`, `mc_remove`, `nfs_add`, `nfs_remove`, `password`, `recycle_empty`, `safe_mode`, `security`, `share_add`, `share_remove`, `snapshot_create`, `snapshot_diff`, `snapshot_restore`, `stats`, `swap`

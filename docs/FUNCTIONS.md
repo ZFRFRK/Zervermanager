@@ -1011,3 +1011,91 @@ True when there is no Origin, or it names exactly this Host.
 ```text
 Download and configure WordPress into docroot.
 ```
+
+## Added since 2.0.0
+
+### From zm/apache.py
+- `move_listen_ports`: Apache gives 80 and 443 to nginx. The lines are often indented inside <IfModule>.
+
+### From zm/apps.py
+- `backup_app`: Stop the app, archive its volumes, start it again.
+- `publish_app`: Serve an installed app on a domain through nginx, with HTTPS if an email is given.
+
+### From zm/backups.py
+- `extract_backup`: Unpack a backup into RESTORE_DIR for review. Live files are not touched.
+
+### From zm/care.py
+- `security_report`: Return (passed, finding) pairs. Read-only.
+- `set_alerts`: Save the webhook and check every 15 minutes.
+
+### From zm/certs.py
+- `_prepare_front_door`: Make sure an nginx server block on port 80 answers for `domain`.
+- `issue_certificate`: Get a certificate for an existing site and redirect it to HTTPS.
+
+### From zm/cli.py
+- `run_command`: passwd, cert and backup. Returns the exit status.
+
+### From zm/dkim.py
+- `set_line`: Replace the line starting with `key`, or add it, keeping every other domain.
+- `record_value`: Join the quoted pieces of an opendkim-genkey .txt file.
+- `add_to_zone`: Publish the key in a local BIND zone, bumping its serial. Rolls back on error.
+
+### From zm/dryrun.py
+- `_scratch`: Temporary files are ours to use.
+- `install`: Turn the guard on. Safe to call twice.
+
+### From zm/localssl.py
+- `is_local`: True when no public certificate authority could verify `name`.
+- `make_certificate`: Create a CA-signed certificate. Returns (crt, key) or None.
+- `vhost`: A port 443 front end that forwards to the site already served on port 80.
+
+### From zm/mail.py
+- `dovecot_is_24`: 2.4 changed the config syntax. Debian 13 and Ubuntu 26.04 ship it; older releases ship 2.3.
+
+### From zm/menus.py
+- `show_dashboard`: Usage bars and service states.
+
+### From zm/minecraft.py
+- `status`: Name, port and running state of each server.
+- `power`: action is "start", "stop" or "restart".
+- `command`: Send a console command such as `op Steve` or `whitelist add Alex`.
+
+### From zm/network.py
+- `netplan_yaml`: DHCP when `address` is empty. Every value is validated before it reaches the YAML.
+- `apply_netplan`: Write (or remove, if None) our netplan file; roll back if netplan rejects it.
+- `web_netplan`: The web network form on netplan systems.
+
+### From zm/nginx.py
+- `free_web_ports`: Move Apache off 80 and 443 so nginx can use them, keeping its sites reachable.
+- `start_nginx`: Start or restart nginx now, and say why if it cannot.
+
+### From zm/prefs.py
+- `search`: Actions whose title or keywords contain every word of `query`.
+
+### From zm/qrcodegen.py
+- `QrCode`: A QR Code symbol, which is a type of two-dimension barcode. Invented by Denso Wave and described in the ISO/IEC 18004 standard. Instances of this class represent an immutable square grid of dark and light cells. The class provides static factory functions to create a QR Code from text or binary data. The class covers the QR Code Model 2 specification, supporting all versions (sizes) from 1 to 40, all 4 error correction levels, and 4 character encoding modes. Ways to create a QR Code object: - High level: Take the payload data and call QrCode.encode_text() or QrCode.encode_binary(). - Mid level: Custom-make the list of segments and call QrCode.encode_segments(). - Low level: Custom-make the array of data codeword bytes (including segment headers and final padding, excluding error correction codewords), supply the appropriate version number, and call the QrCode() constructor. (Note that all ways require supplying the desired error correction level.)
+- `QrSegment`: A segment of character/binary/control data in a QR Code symbol. Instances of this class are immutable. The mid-level way to create a segment is to take the payload data and call a static factory function such as QrSegment.make_numeric(). The low-level way to create a segment is to custom-make the bit buffer and call the QrSegment() constructor with appropriate values. This segment class imposes no length restrictions, but QR Codes have restrictions. Even in the most favorable conditions, a QR Code can only hold 7089 characters of data. Any segment longer than this is meaningless for the purpose of generating QR Codes.
+- `_BitBuffer`: An appendable sequence of bits (0s and 1s). Mainly used by QrSegment.
+- `_get_bit`: Returns true iff the i'th bit of x is set to 1.
+- `DataTooLongError`: Raised when the supplied data does not fit any QR Code version. Ways to handle this exception include: - Decrease the error correction level if it was greater than Ecc.LOW. - If the encode_segments() function was called with a maxversion argument, then increase it if it was less than QrCode.MAX_VERSION. (This advice does not apply to the other factory functions because they search all versions up to QrCode.MAX_VERSION.) - Split the text data into better or optimal segments in order to reduce the number of bits required. - Change the text or binary data to be shorter. - Change the text to fit the character set of a particular segment mode (e.g. alphanumeric). - Propagate the error upward to the caller/user.
+
+### From zm/safety.py
+- `_unpack`: Extract a snapshot into `target`. False if it is missing, damaged or empty.
+- `safe_mode_on`: Stays on across restarts until turned off.
+
+### From zm/storage.py
+- `mounts`: (mount point, percent used, free) for every real filesystem.
+- `failing_disks`: Disks whose own SMART self-assessment says FAILED. Needs smartmontools.
+- `problems`: Extra findings for the health check: full data disks and failing drives.
+- `_apply_samba`: Write our share file, keep it only if Samba accepts it.
+- `empty_recycle`: Delete recycled files older than `days`.
+- `add_export`: Share SHARE_ROOT/name over NFS with one private network.
+
+### From zm/system.py
+- `is_ubuntu_lts`: The Ubuntu Server LTS releases this program targets.
+
+### From zm/webauth.py
+- `check`: Return 200 (allowed), 401 (ask for password) or 429 (too many attempts).
+
+### From zm/webfeatures.py
+- `state`: Everything the new tabs display. Read-only.

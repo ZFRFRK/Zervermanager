@@ -36,7 +36,7 @@ def state() -> dict:
         "apps": [{"name": n, "about": about, "port": port, "installed": n in have}
                  for n, (about, port, _) in apps.APPS.items()],
         "images": images,
-        "servers": minecraft.servers(),
+        "servers": minecraft.status(),
         "shares": storage.shares(),
         "snapshots": [s["id"] for s in safety.snapshot_list()],
         "backups": backups.list_backups(),

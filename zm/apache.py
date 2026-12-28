@@ -11,20 +11,30 @@ from . import core
 
 #  Apache helpers
 
+def move_listen_ports(text: str) -> str:
+    """Apache gives 80 and 443 to nginx. The lines are often indented inside <IfModule>."""
+    text = re.sub(r"^([ \t]*Listen[ \t]+)80[ \t]*$", r"\g<1>8080", text, flags=re.M)
+    return re.sub(r"^([ \t]*Listen[ \t]+)443([ \t]+https)?[ \t]*$", r"\g<1>8443\2", text, flags=re.M)
+
+
+def move_vhost_ports(text: str) -> str:
+    text = re.sub(r"(<VirtualHost[ \t]+(?:\*|_default_)):80>", r"\1:8080>", text)
+    return re.sub(r"(<VirtualHost[ \t]+(?:\*|_default_)):443>", r"\1:8443>", text)
+
+
 def configure_apache_ports():
     ports_conf = "/etc/apache2/ports.conf"
     if os.path.exists(ports_conf):
         with open(ports_conf) as f:
             content = f.read()
-        if "Listen 8080" not in content:
-            content = re.sub(r"^(Listen\s+)80$", r"\g<1>8080", content, flags=re.MULTILINE)
-            content = re.sub(r"^(Listen\s+)443$", r"\g<1>8443", content, flags=re.MULTILINE)
+        moved = move_listen_ports(content)
+        if moved != content:
             if not core.DRY_RUN:
                 with open(ports_conf, "w") as f:
-                    f.write(content)
+                    f.write(moved)
             else:
                 core.step(f"[dry-run] Would update ports in {ports_conf}")
-    
+
     default_conf = "/etc/apache2/sites-available/000-default.conf"
     if os.path.exists(default_conf):
         with open(default_conf) as f:

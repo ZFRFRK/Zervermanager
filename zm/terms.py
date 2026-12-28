@@ -17,20 +17,28 @@ from .constants import C
 
 TERMS_TEXT = """\
 ZERVERMANAGER TERMS AND AGREEMENT
-Last updated: [DATE]
+Last updated: 27 December 2026
 
 1. Acceptance. By typing I AGREE you accept these terms.
-2. Permitted use. Use this program only on servers you own or
-   are authorised to administer. [ADD RESTRICTIONS]
-3. Changes to your system. It runs as root and can install,
-   change and delete software, sites, databases and settings.
-4. Backups. You are responsible for keeping and testing your
+2. License. GNU AGPLv3 with additional terms from the author,
+   including no commercial use without written permission and
+   required attribution. The LICENSE file is the full text and
+   wins if this summary differs.
+3. Permitted use. Only on servers you own or are authorised
+   to administer.
+4. Changes to your system. It runs as root and can install,
+   change and delete software, sites, databases, network
+   settings and files. The web UI includes a root shell.
+5. Backups. You are responsible for keeping and testing your
    own backups.
-5. No warranty. Provided "as is", without warranty of any kind.
-6. Liability. [AUTHOR NAME] is not liable for data loss,
-   downtime or damage, as far as the law allows.
-7. Data. [DESCRIBE WHAT IS LOGGED OR COLLECTED]
-8. Contact: [EMAIL OR WEBSITE]
+6. No warranty. Provided "as is", without warranty of any kind.
+7. Liability. ZFRFRK is not liable for data loss, downtime or
+   damage, as far as the law allows.
+8. Your data. No usage data is sent to the author. Logs and
+   this agreement are stored on your server. Features you turn
+   on (Let's Encrypt, downloads, Docker, Tailscale, alerts)
+   contact those services, which have their own terms.
+9. Contact: github.com/ZFRFRK/Zervermanager
 """
 
 TERMS_FILE = "/etc/zervermanager/terms_accepted.json"

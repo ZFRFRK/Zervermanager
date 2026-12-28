@@ -10,7 +10,6 @@ from . import localssl
 import os
 import socket
 
-from . import apache as apache_mod
 from . import auth
 from . import core
 from . import mail
@@ -36,9 +35,7 @@ def _ensure_packages() -> bool:
 
 def _prepare_front_door(domain: str, names: list, server: str) -> bool:
     """Make sure an nginx server block on port 80 answers for `domain`."""
-    if server == "apache":
-        apache_mod.configure_apache_ports()     # frees port 80 for nginx
-        core.run(["systemctl", "restart", "apache2"])
+    nginx_mod.free_web_ports()
     if not nginx_mod.ensure_nginx():
         return False
     path = os.path.join(core.NGINX_SITES_AVAILABLE, f"{domain}.conf")
@@ -48,12 +45,7 @@ def _prepare_front_door(domain: str, names: list, server: str) -> bool:
             return False
         nginx_mod.write_nginx_vhost(domain, mail.nginx_front_door_vhost(" ".join(names)))
     nginx_mod.nginx_enable_site(domain)
-    valid, message = nginx_mod.validate_nginx()
-    if not valid:
-        core.err(f"nginx configuration error:\n{message}")
-        return False
-    nginx_mod.reload_nginx()
-    return True
+    return nginx_mod.start_nginx()
 
 
 def _open_firewall():

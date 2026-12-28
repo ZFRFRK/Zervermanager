@@ -33,25 +33,70 @@ function zmInput(name, label, placeholder, required) {
         ` placeholder="${zmAttr(placeholder)}"${required ? ' required' : ''}></div>`;
 }
 
+/* Buttons on rows and cards share one hidden form, so each action is a single button. */
+function zmButton(action, label, values, confirm) {
+    return `<button type="button" class="btn-sm" data-action="${action}" data-values="${zmAttr(JSON.stringify(values))}"` +
+        `${confirm ? ` data-confirm="${zmAttr(confirm)}"` : ''}>${label}</button>`;
+}
+
+async function zmRun(button) {
+    if (button.dataset.confirm && await showConfirm(button.dataset.confirm) !== true) return;
+    const form = document.createElement('form');
+    const values = { action: button.dataset.action, ...JSON.parse(button.dataset.values) };
+    Object.entries(values).forEach(([name, value]) => {
+        const input = document.createElement('input');
+        Object.assign(input, { type: 'hidden', name, value });
+        form.appendChild(input);
+    });
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    form.appendChild(submit);
+    form.style.display = 'none';
+    document.body.appendChild(form);
+    button.disabled = true;
+    try {
+        await submitApiForm({ preventDefault() {}, target: form }, ZM_FEATURES_URL, 'term-docker-main');
+    } finally {
+        form.remove();
+        button.disabled = false;
+    }
+    loadFeatures();
+}
+
+const ZM_ROW = 'display:flex; gap:8px; flex-wrap:wrap;';
+
 function zmAppCard(app) {
     const values = { name: app.name };
-    let body;
-    if (!app.installed) {
-        body = zmForm('app_install', '', 'Install', { values, button: 'btn btn-primary' });
-    } else {
-        body = zmForm('app_update', '', 'Update', { values }) +
-            zmForm('app_logs', '', 'Logs', { values }) +
-            zmForm('app_backup', '', 'Back up data', { values, confirm: `Stop ${app.name} briefly and back up its data?` }) +
-            (app.port ? zmForm('app_publish',
-                zmInput('domain', 'Domain', 'app.example.com', true) +
-                zmInput('email', 'Email for HTTPS <span class="label-hint">— optional</span>', 'you@example.com', false),
-                'Publish', { values }) : '') +
-            zmForm('app_remove',
-                '<div class="form-group"><label class="checkbox-label"><input type="checkbox" name="delete_data"> Also delete its data</label></div>',
-                'Remove', { values, confirm: `Remove ${app.name}?` });
+    let body = zmForm('app_install', '', 'Install', { values, button: 'btn btn-primary' });
+    if (app.installed) {
+        body = `<div style="${ZM_ROW}">` +
+            zmButton('app_update', 'Update', values) +
+            zmButton('app_logs', 'Logs', values) +
+            zmButton('app_backup', 'Back up', values, `Stop ${app.name} briefly and back up its data?`) +
+            zmButton('app_remove', 'Remove', values, `Remove ${app.name}? Its data is kept.`) + '</div>' +
+            (app.port ? '<details style="margin-top:12px;"><summary style="cursor:pointer;">Publish on a domain</summary>' +
+                zmForm('app_publish',
+                    zmInput('domain', 'Domain', 'app.example.com', true) +
+                    zmInput('email', 'Email for HTTPS', 'leave blank for HTTP', false),
+                    'Publish', { values }) + '</details>' : '');
     }
     return `<div class="card" style="margin-bottom:0;"><h3>${escapeHtml(app.name)}${app.installed ? ' <span class="badge active">Installed</span>' : ''}</h3>` +
         `<p style="color:var(--text-muted); font-family:var(--font-ui);">${escapeHtml(app.about)}</p>${body}</div>`;
+}
+
+function zmServerRow(server) {
+    const values = { name: server.name };
+    const power = action => ({ ...values, do: action });
+    return `<tr><td>${escapeHtml(server.name)}</td><td>${escapeHtml(server.port)}</td>` +
+        `<td><span class="badge${server.running ? ' active' : ''}">${server.running ? 'Running' : 'Stopped'}</span></td>` +
+        `<td><div style="${ZM_ROW}">` +
+        (server.running
+            ? zmButton('mc_power', 'Stop', power('stop')) + zmButton('mc_power', 'Restart', power('restart'))
+            : zmButton('mc_power', 'Start', power('start'))) +
+        zmButton('mc_logs', 'Logs', values) +
+        zmButton('mc_backup', 'Back up', values, `Stop ${server.name} briefly and back up its world?`) +
+        zmButton('mc_remove', 'Remove', values, `Remove ${server.name}? The world is kept.`) +
+        '</div></td></tr>';
 }
 
 function zmImageRow([image, id, size]) {
@@ -72,6 +117,11 @@ async function loadFeatures() {
     const firstRender = !appGrid.children.length;
     appGrid.innerHTML = data.apps.map(zmAppCard).join('');
     if (firstRender) zmStagger(appGrid.children);
+    document.getElementById('mc-tbody').innerHTML = data.servers.length
+        ? data.servers.map(zmServerRow).join('')
+        : '<tr><td colspan="4" class="text-center">No servers yet. Create one below.</td></tr>';
+    document.getElementById('mc-console').style.display = data.servers.length ? 'flex' : 'none';
+    data.servers = data.servers.map(s => s.name);
     document.querySelectorAll('[data-options]').forEach(list => {
         const chosen = list.value;
         list.innerHTML = data[list.dataset.options].map(n => `<option>${escapeHtml(n)}</option>`).join('');
@@ -95,6 +145,10 @@ function zmStagger(elements) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        if (button) zmRun(button);
+    });
     document.querySelectorAll('[data-tab="apps"], [data-tab="images"], [data-tab="backups"], [data-tab="recovery"], [data-tab="storage"], [data-tab="minecraft"]')
         .forEach(tab => tab.addEventListener('click', loadFeatures));
 });

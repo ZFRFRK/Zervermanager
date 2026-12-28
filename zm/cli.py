@@ -157,6 +157,10 @@ def set_password(remove: bool = False) -> int:
 
 def main():
 
+    if sys.argv[1:2] == ["terms"]:          # reading them needs no agreement
+        print(terms.TERMS_TEXT)
+        return
+
     if sys.argv[1:2] in (["version"], ["--version"]):
         print(f"Zervermanager {constants.SCRIPT_VERSION}")
         return

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0
+
+### Fixed
+- Local SSL and Let's Encrypt failed with "nginx failed to start" while Apache held port 80 or 443, and local SSL still reported success.
+- The terms text no longer contains placeholders.
+
+### Changed
+- Docker web page: one-click containers moved under Apps; Minecraft is a server table with one console box.
+
+### Added
+- `terms` command, and guides for installation, SSL and mail, Docker, storage and troubleshooting.
+
 ## 2.3.0
 
 ### Fixed

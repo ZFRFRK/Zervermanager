@@ -1555,8 +1555,7 @@
                     <div class="content-tabs">
                         <button class="content-tab-btn active" data-tab="containers" onclick="switchTab('docker', 'containers')">Containers</button>
                         <button class="content-tab-btn" data-tab="create" onclick="switchTab('docker', 'create')">Create site</button>
-                        <button class="content-tab-btn" data-tab="oneclick" onclick="switchTab('docker', 'oneclick')">One-click services</button>
-                        <button class="content-tab-btn" data-tab="apps" data-sub="Install and manage" onclick="switchTab('docker', 'apps')">App Store</button>
+                        <button class="content-tab-btn" data-tab="apps" data-sub="Ready-made apps" onclick="switchTab('docker', 'apps')">Apps</button>
                         <button class="content-tab-btn" data-tab="minecraft" data-sub="Game servers" onclick="switchTab('docker', 'minecraft')">Minecraft</button>
                         <button class="content-tab-btn" data-tab="images" data-sub="Pull · remove" onclick="switchTab('docker', 'images')">Images</button>
                     </div>
@@ -1605,55 +1604,90 @@
                     <!-- Minecraft Tab -->
                     <div id="tab-docker-minecraft" class="tab-pane">
                         <div class="card">
+                            <h3>Your servers</h3>
+                            <div class="sites-table-wrap">
+                                <table class="sites-table">
+                                    <thead><tr><th>Server</th><th>Port</th><th>State</th><th>Actions</th></tr></thead>
+                                    <tbody id="mc-tbody"></tbody>
+                                </table>
+                            </div>
+                            <form id="mc-console" onsubmit="zmFeature(event, 'term-docker-main')" style="display:flex; margin-top:16px; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+                                <input type="hidden" name="action" value="mc_command">
+                                <div class="form-group"><label>Server</label><select class="form-control" name="name" data-options="servers" required></select></div>
+                                <div class="form-group" style="flex:1; min-width:220px;"><label>Console command</label><input type="text" class="form-control" name="command" placeholder="whitelist add Alex" required></div>
+                                <div class="btn-row"><button type="submit" class="btn btn-ghost">Send</button></div>
+                            </form>
+                        </div>
+                        <details class="card">
+                            <summary style="cursor:pointer;">Create a server</summary>
                             <form onsubmit="zmFeature(event, 'term-docker-main')">
                                 <input type="hidden" name="action" value="mc_create">
-                                <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" placeholder="survival" required></div>
-                                <div class="form-group"><label>Port</label><input type="number" class="form-control" name="port" placeholder="" value="25565" required></div>
-                                <div class="form-group"><label>Memory in GB</label><input type="number" class="form-control" name="memory" placeholder="" value="2" required></div>
-                                <div class="form-group"><label>Type</label><select class="form-control" name="type"><option value="PAPER">Paper</option><option value="VANILLA">Vanilla</option><option value="FABRIC">Fabric</option><option value="FORGE">Forge</option><option value="PURPUR">Purpur</option></select></div>
-                                <div class="form-group"><label>Version</label><input type="text" class="form-control" name="version" placeholder="" value="LATEST" required></div>
+                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:0 16px;">
+                                    <div class="form-group"><label>Name</label><input type="text" class="form-control" name="name" placeholder="survival" required></div>
+                                    <div class="form-group"><label>Type</label><select class="form-control" name="type"><option value="PAPER">Paper</option><option value="VANILLA">Vanilla</option><option value="FABRIC">Fabric</option><option value="FORGE">Forge</option><option value="PURPUR">Purpur</option></select></div>
+                                    <div class="form-group"><label>Version</label><input type="text" class="form-control" name="version" value="LATEST"></div>
+                                    <div class="form-group"><label>Memory in GB</label><input type="number" class="form-control" name="memory" value="2" min="1"></div>
+                                    <div class="form-group"><label>Port</label><input type="number" class="form-control" name="port" value="25565"></div>
+                                </div>
                                 <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="eula" required> I accept the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></label></div>
                                 <div class="btn-row"><button type="submit" class="btn btn-primary">Create server</button></div>
                             </form>
-                            <form onsubmit="zmFeature(event, 'term-docker-main')">
-                                <input type="hidden" name="action" value="mc_power">
-                                <div class="form-group"><label>Server name</label><input type="text" class="form-control" list="zm-servers" name="name" placeholder="survival" required></div>
-                                <div class="form-group"><label>Action</label><select class="form-control" name="do"><option value="start">Start</option><option value="stop">Stop</option><option value="restart">Restart</option></select></div>
-                                <div class="btn-row"><button type="submit" class="btn btn-primary">Run</button></div>
-                            </form>
-                            <form onsubmit="zmFeature(event, 'term-docker-main')">
-                                <input type="hidden" name="action" value="mc_command">
-                                <div class="form-group"><label>Server name</label><input type="text" class="form-control" list="zm-servers" name="name" placeholder="survival" required></div>
-                                <div class="form-group"><label>Console command</label><input type="text" class="form-control" name="command" placeholder="whitelist add Alex" required></div>
-                                <div class="btn-row"><button type="submit" class="btn btn-primary">Send</button></div>
-                            </form>
-                            <form onsubmit="zmFeature(event, 'term-docker-main')">
-                                <input type="hidden" name="action" value="mc_list">
-                                <div class="btn-row"><button type="submit" class="btn btn-primary">List servers</button></div>
-                            </form>
-                        <form onsubmit="zmFeature(event, 'term-docker-main')">
-                            <input type="hidden" name="action" value="mc_logs">
-                            <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" list="zm-servers" required></div>
-                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Show logs</button></div>
-                        </form>
-                        <form onsubmit="zmFeature(event, 'term-docker-main', 'Stop the server briefly and back up its world?')">
-                            <input type="hidden" name="action" value="mc_backup">
-                            <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" list="zm-servers" required></div>
-                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Back up world</button></div>
-                        </form>
-                        <form onsubmit="zmFeature(event, 'term-docker-main', 'Remove this Minecraft server?')">
-                            <input type="hidden" name="action" value="mc_remove">
-                            <div class="form-group"><label>Server name</label><input type="text" class="form-control" name="name" list="zm-servers" required></div>
-                            <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="delete_data"> Also delete the world</label></div>
-                            <div class="btn-row"><button type="submit" class="btn btn-ghost">Remove server</button></div>
-                        </form>
-                        <datalist id="zm-servers" data-options="servers"></datalist>
-                        </div>
+                        </details>
                     </div>
 
                     <!-- App Store Tab -->
                     <div id="tab-docker-apps" class="tab-pane">
                         <div id="app-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:20px;"></div>
+                        <details class="card" style="margin-top:20px;">
+                            <summary style="cursor:pointer;">Single containers (quick start)</summary>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:20px;">
+                            <!-- Portainer -->
+                            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
+                                <h3>Portainer</h3>
+                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Docker Web UI. Runs on port 9443. Optionally proxy it through a domain.</p>
+                                <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
+                                    <input type="hidden" name="action" value="oneclick">
+                                    <input type="hidden" name="service" value="1">
+                                    <div class="form-group">
+                                        <label>Proxy domain <span class="label-hint">— optional</span></label>
+                                        <input type="text" class="form-control" name="domain" placeholder="portainer.example.com">
+                                    </div>
+                                    <div class="btn-row">
+                                        <button type="submit" class="btn btn-primary" style="width:100%">Deploy Portainer</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <!-- Redis -->
+                            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
+                                <h3>Redis</h3>
+                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">In-memory data store. Reachable by other containers at <code>redis:6379</code>.</p>
+                                <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
+                                    <input type="hidden" name="action" value="oneclick">
+                                    <input type="hidden" name="service" value="2">
+                                    <div class="btn-row">
+                                        <button type="submit" class="btn btn-primary" style="width:100%">Deploy Redis</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <!-- PostgreSQL -->
+                            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
+                                <h3>PostgreSQL</h3>
+                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Relational database. Reachable by other containers at <code>postgres:5432</code>.</p>
+                                <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
+                                    <input type="hidden" name="action" value="oneclick">
+                                    <input type="hidden" name="service" value="3">
+                                    <div class="form-group">
+                                        <label>Postgres password</label>
+                                        <input type="password" class="form-control" name="password" required>
+                                    </div>
+                                    <div class="btn-row">
+                                        <button type="submit" class="btn btn-primary" style="width:100%">Deploy PostgreSQL</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    
+                        </details>
                     </div>
 
                     <!-- Images Tab -->
@@ -1715,54 +1749,7 @@
                     </div>
 
                     <!-- One-Click Services Tab -->
-                    <div id="tab-docker-oneclick" class="tab-pane">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:20px;">
-                            <!-- Portainer -->
-                            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
-                                <h3>Portainer</h3>
-                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Docker Web UI. Runs on port 9443. Optionally proxy it through a domain.</p>
-                                <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
-                                    <input type="hidden" name="action" value="oneclick">
-                                    <input type="hidden" name="service" value="1">
-                                    <div class="form-group">
-                                        <label>Proxy domain <span class="label-hint">— optional</span></label>
-                                        <input type="text" class="form-control" name="domain" placeholder="portainer.example.com">
-                                    </div>
-                                    <div class="btn-row">
-                                        <button type="submit" class="btn btn-primary" style="width:100%">Deploy Portainer</button>
-                                    </div>
-                                </form>
-                            </div>
-                            <!-- Redis -->
-                            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
-                                <h3>Redis</h3>
-                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">In-memory data store. Reachable by other containers at <code>redis:6379</code>.</p>
-                                <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
-                                    <input type="hidden" name="action" value="oneclick">
-                                    <input type="hidden" name="service" value="2">
-                                    <div class="btn-row">
-                                        <button type="submit" class="btn btn-primary" style="width:100%">Deploy Redis</button>
-                                    </div>
-                                </form>
-                            </div>
-                            <!-- PostgreSQL -->
-                            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
-                                <h3>PostgreSQL</h3>
-                                <p style="color:var(--text-muted); font-size:var(--text-body); margin-bottom:20px; font-family:var(--font-ui); line-height:1.6;">Relational database. Reachable by other containers at <code>postgres:5432</code>.</p>
-                                <form onsubmit="submitApiForm(event, '/api/manage/docker', 'term-docker-main')" style="margin-top:auto;">
-                                    <input type="hidden" name="action" value="oneclick">
-                                    <input type="hidden" name="service" value="3">
-                                    <div class="form-group">
-                                        <label>Postgres password</label>
-                                        <input type="password" class="form-control" name="password" required>
-                                    </div>
-                                    <div class="btn-row">
-                                        <button type="submit" class="btn btn-primary" style="width:100%">Deploy PostgreSQL</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
+
                 </div>
             </section>
             <section id="page-help" class="page-section">

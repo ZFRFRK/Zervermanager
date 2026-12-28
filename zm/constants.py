@@ -5,7 +5,7 @@ from __future__ import annotations
 
 ZM_STATE_DIR     = "/var/lib/zervermanager"
 WEB_UI_DEFAULT_PORT = 8090
-SCRIPT_VERSION = "2.3.0"
+SCRIPT_VERSION = "2.4.0"
 
 #  Colors
 

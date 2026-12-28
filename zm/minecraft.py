@@ -19,6 +19,21 @@ def servers() -> list:
     return [n[3:] for n in apps.installed_apps() if n.startswith("mc-")]
 
 
+def status() -> list:
+    """Name, port and running state of each server."""
+    found = []
+    for name in servers():
+        try:
+            with open(os.path.join(_folder(name), "compose.yaml")) as f:
+                port = re.search(r'"(\d+):25565"', f.read())
+        except OSError:
+            port = None
+        running = core.run(["docker", "ps", "-q", "--filter",
+                            f"label=com.docker.compose.project=zm-mc-{name}"]).stdout.strip()
+        found.append({"name": name, "port": port[1] if port else "?", "running": bool(running)})
+    return found
+
+
 def compose_text(port: int, memory: int, kind: str, version: str) -> str:
     return f"""services:
   app:

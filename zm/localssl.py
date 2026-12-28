@@ -73,7 +73,7 @@ def make_certificate(name: str):
     return f"{base}.crt", f"{base}.key"
 
 
-def vhost(name: str, crt: str, key: str) -> str:
+def vhost(name: str, crt: str, key: str, port: int = 80) -> str:
     """A port 443 front end that forwards to the site already served on port 80."""
     address = _ip(name)
     shown = f"[{name}]" if address and address.version == 6 else name
@@ -87,7 +87,7 @@ def vhost(name: str, crt: str, key: str) -> str:
     ssl_certificate_key {key};
     client_max_body_size 512m;
     location / {{
-        proxy_pass http://127.0.0.1:80;
+        proxy_pass http://127.0.0.1:{port};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -108,21 +108,21 @@ def issue(name: str) -> bool:
     if core.DRY_RUN:
         core.step(f"[dry-run] Would create a local certificate for {name}")
         return True
+    nginx_mod.free_web_ports()          # before nginx is installed, so it can start
     if not nginx_mod.ensure_nginx():
         return False
     pair = make_certificate(name)
     if not pair:
         return False
+    # Forward to the nginx site of this name if there is one, else straight to Apache.
+    has_site = os.path.exists(f"{core.NGINX_SITES_AVAILABLE}/{name}.conf")
+    port = 8080 if not has_site and core.is_installed("apache2") else 80
     site = f"{name.replace(':', '_')}-local-ssl"
-    nginx_mod.write_nginx_vhost(site, vhost(name, *pair))
+    nginx_mod.write_nginx_vhost(site, vhost(name, *pair, port=port))
     nginx_mod.nginx_enable_site(site)
-    valid, message = nginx_mod.validate_nginx()
-    if not valid:
+    if not nginx_mod.start_nginx():
         nginx_mod.nginx_disable_site(site)
-        core.err(f"nginx rejected it:\n{message}")
         return False
-    nginx_mod.reload_nginx()
-    core.apply_reloads()
     core.ok(f"HTTPS is on: https://{name}")
     core.info(f"Install {CA_DIR}/ca.crt on each testing device to remove browser warnings.")
     return True

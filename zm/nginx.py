@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from . import mail
+
+import re
+
 import glob
 import os
 import shutil
@@ -13,6 +17,48 @@ from .constants import C
 
 
 #  Nginx helpers
+
+def free_web_ports():
+    """Move Apache off 80 and 443 so nginx can use them, keeping its sites reachable."""
+    if not core.is_installed("apache2"):
+        return
+    apache.configure_apache_ports()
+    for path in glob.glob("/etc/apache2/sites-enabled/*.conf"):
+        with open(path) as f:
+            text = f.read()
+        moved = apache.move_vhost_ports(text)
+        if moved == text:
+            continue
+        core.backup_config(os.path.realpath(path))
+        core.write_file(os.path.realpath(path), moved)
+        # A site that was on port 80 now needs nginx in front of it.
+        names = re.findall(r"^\s*Server(?:Name|Alias)\s+(.+)$", text, re.M)
+        names = " ".join(names).split()
+        front = f"{core.NGINX_SITES_AVAILABLE}/{names[0]}.conf" if names else ""
+        if names and ":80>" in text and not os.path.exists(front):
+            write_nginx_vhost(names[0], mail.nginx_front_door_vhost(" ".join(names)))
+            nginx_enable_site(names[0])
+    core.run(["systemctl", "restart", "apache2"])
+
+
+def start_nginx() -> bool:
+    """Start or restart nginx now, and say why if it cannot."""
+    valid, message = validate_nginx()
+    if valid:
+        core.run(["systemctl", "enable", "nginx"])
+        result = core.run(["systemctl", "restart", "nginx"])
+        if result.returncode == 0:
+            return True
+        message = result.stderr
+    core.err(f"nginx did not start:\n{message.strip()[-600:]}")
+    holders = [l for l in core.run(["ss", "-ltnp"]).stdout.splitlines()
+               if (":80 " in l or ":443 " in l) and "nginx" not in l]
+    if holders:
+        print("  Something else is using port 80 or 443:\n  " + "\n  ".join(holders))
+    else:
+        core.info("Details: journalctl -xeu nginx")
+    return False
+
 
 def reload_nginx():
     core.mark_reload("nginx")
