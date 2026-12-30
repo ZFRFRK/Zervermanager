@@ -27,6 +27,7 @@ SigningTable refile:{SIGNING_TABLE}
 ExternalIgnoreList {TRUSTED}
 InternalHosts {TRUSTED}
 Socket inet:8891@127.0.0.1
+PidFile /run/opendkim/opendkim.pid
 """
 TRUSTED_HOSTS = "127.0.0.1\n::1\nlocalhost\n10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16\n"
 
@@ -101,6 +102,9 @@ def setup_dkim(domain: str) -> bool:
         if result.returncode != 0:
             core.err(result.stderr.strip())
             return False
+    # The opendkim user must be able to pass through these folders.
+    for path in (os.path.dirname(KEY_DIR), KEY_DIR):
+        os.chmod(path, 0o755)
     core.run(["chown", "-R", "opendkim:opendkim", KEY_DIR])
     core.run(["chmod", "600", private])
     core.backup_config(CONF)
@@ -111,7 +115,8 @@ def setup_dkim(domain: str) -> bool:
     set_line(SIGNING_TABLE, f"*@{domain}", f"*@{domain} {record}")
     core.run(["systemctl", "enable", "opendkim"])
     if core.run(["systemctl", "restart", "opendkim"]).returncode != 0:
-        core.err("OpenDKIM did not start. Check: journalctl -u opendkim")
+        core.err("OpenDKIM did not start. Its last messages:")
+        core.show(["journalctl", "-u", "opendkim", "-n", "15", "--no-pager"])
         return False
     _postfix_milter()
     core.run(["systemctl", "restart", "postfix"])

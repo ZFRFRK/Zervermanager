@@ -120,15 +120,11 @@ When changing terminal behaviour, update `WEB_TERMINAL.md` and preserve shared-b
 
 ## 7. Branch and release workflow
 
-The README states that active work happens on the `dev` branch and `main` is the public/stable branch.
+Work happens on `main`; there is no separate development branch.
 
-Recommended workflow:
-
-1. Implement and test on `dev`.
-2. Keep a change focused and update subject documentation in the same change.
-3. Run the test suite and any relevant manual Debian/Ubuntu checks.
-4. Review destructive operations, security boundaries, rollback behaviour and user-facing errors.
-5. Merge tested work into `main` when it is ready for a public release.
+1. Keep a change focused and update its documentation in the same change.
+2. Run the test suite and the relevant manual Debian or Ubuntu checks.
+3. Review destructive operations, security boundaries, rollback behaviour and user-facing errors.
 
 Do not use the README's advertised platform list as a substitute for testing the exact OS versions affected by a change.
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import re
 
 import ipaddress
@@ -397,6 +399,92 @@ def apply_netplan(content) -> bool:
         return False
     core.ok("Network configuration applied.")
     return True
+
+
+def list_interfaces() -> list:
+    """Real network cards with their IPv4 address; the default-route one comes first."""
+    try:
+        links = json.loads(core.run(["ip", "-j", "addr"]).stdout or "[]")
+        routes = json.loads(core.run(["ip", "-j", "route", "show", "default"]).stdout or "[]")
+    except ValueError:
+        return []
+    primary = routes[0].get("dev") if routes else None
+    found = []
+    for link in links:
+        name = link.get("ifname", "")
+        if not name or name == "lo" or name.startswith(("docker", "veth", "br-", "virbr", "ifb", "dummy")):
+            continue
+        address = next((f"{a['local']}/{a['prefixlen']}" for a in link.get("addr_info", []) if a.get("family") == "inet"), "")
+        found.append({"name": name, "address": address, "primary": name == primary,
+                      "up": link.get("operstate") != "DOWN"})
+    return sorted(found, key=lambda i: (not i["primary"], i["name"]))
+
+
+def apply_interfaces(action: str, iface: str, ip: str = "", netmask: str = "", gateway: str = "") -> bool:
+    """The web form on systems that use /etc/network/interfaces."""
+    backup = f"{NETWORK_INTERFACES}.bak"
+    content = _read_interfaces()
+    if action == "restore":
+        if not os.path.exists(backup):
+            core.err("There is no backup to restore.")
+            return False
+        with open(backup) as f:
+            new = f.read()
+    elif content is None:
+        core.err(f"{NETWORK_INTERFACES} not found.")
+        return False
+    else:
+        block = f"auto {iface}\niface {iface} inet dhcp\n"
+        if action == "static":
+            try:
+                address = ipaddress.ip_interface(f"{ip}/{netmask or '255.255.255.0'}")
+                if gateway:
+                    ipaddress.ip_address(gateway)
+            except ValueError as e:
+                core.err(str(e))
+                return False
+            block = (f"auto {iface}\niface {iface} inet static\n    address {address.ip}\n"
+                     f"    netmask {address.netmask}\n" + (f"    gateway {gateway}\n" if gateway else ""))
+        new = _replace_iface_block(content, iface, block)
+    if core.DRY_RUN:
+        core.step(f"[dry-run] Would update {NETWORK_INTERFACES}")
+        return True
+    if content is not None and action != "restore":
+        with open(backup, "w") as f:
+            f.write(content)
+    with open(NETWORK_INTERFACES, "w") as f:
+        f.write(new)
+    if action == "restore":
+        core.ok("Backup restored.")
+        return core.run(["systemctl", "restart", "networking"]).returncode == 0
+    core.run(["ifdown", "--force", iface])
+    result = core.run(["ifup", iface])
+    if result.returncode != 0:      # put the working settings back
+        with open(NETWORK_INTERFACES, "w") as f:
+            f.write(content)
+        core.run(["ifup", iface])
+        core.err(f"Could not apply, so the old settings were restored:\n{result.stderr.strip()}")
+        return False
+    core.ok(f"{iface} is configured.")
+    return True
+
+
+def web_action(data: dict) -> bool:
+    action, iface = data.get("action"), str(data.get("iface", "")).strip()
+    if action == "show":
+        return core.show(["ip", "addr", "show"] + ([iface] if iface else []))
+    if action not in ("static", "dhcp", "restore"):
+        core.err("Unknown action.")
+        return False
+    if data.get("confirm") != "on":
+        core.err("Tick the box that you understand you may lose the connection.")
+        return False
+    if action != "restore" and iface not in [i["name"] for i in list_interfaces()]:
+        core.err("Choose a network interface from the list.")
+        return False
+    apply = web_netplan if detect_netplan() else apply_interfaces
+    return apply(action, iface, str(data.get("ip", "")).strip(),
+                 str(data.get("netmask", "")).strip(), str(data.get("gateway", "")).strip())
 
 
 def web_netplan(action: str, iface: str, ip: str = "", netmask: str = "", gateway: str = "") -> bool:

@@ -60,6 +60,62 @@ def start_nginx() -> bool:
     return False
 
 
+def https_front_door(names: str, cert: str, key: str) -> str:
+    """Redirect port 80 and serve 443, forwarding to Apache's HTTPS port."""
+    return f"""server {{
+    listen 80;
+    server_name {names};
+    return 301 https://$host$request_uri;
+}}
+
+server {{
+    listen 443 ssl;
+    server_name {names};
+    ssl_certificate {cert};
+    ssl_certificate_key {key};
+    client_max_body_size 512m;
+    location / {{
+        proxy_pass https://127.0.0.1:8443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $host;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }}
+}}
+"""
+
+
+def sync_https_front_doors():
+    """Give every enabled Apache HTTPS site (on 8443) a matching nginx server on 443."""
+    for path in glob.glob("/etc/apache2/sites-enabled/*.conf"):
+        with open(path) as f:
+            block = re.search(r"<VirtualHost[^>]*:8443>(.*?)</VirtualHost>", f.read(), re.S)
+        if not block:
+            continue
+        values = dict(re.findall(r'^\s*(ServerName|SSLCertificateFile|SSLCertificateKeyFile)\s+"?([^"\n]+?)"?\s*$',
+                                 block[1], re.M))
+        if len(values) < 3:
+            continue
+        names = [values["ServerName"]] + " ".join(
+            re.findall(r"^\s*ServerAlias\s+(.+)$", block[1], re.M)).split()
+        domain = os.path.basename(path)[:-5]
+        target = f"{core.NGINX_SITES_AVAILABLE}/{domain}.conf"
+        wanted = https_front_door(
+            " ".join(names), values["SSLCertificateFile"], values["SSLCertificateKeyFile"])
+        if os.path.exists(target):
+            with open(target) as f:
+                current = f.read()
+            # Only replace our own proxy; leave Certbot's and hand-written sites alone.
+            if (current.strip() == wanted.strip() or "managed by Certbot" in current
+                    or "127.0.0.1:8" not in current):
+                continue
+        write_nginx_vhost(domain, wanted)
+        nginx_enable_site(domain)
+        core.mark_reload("nginx")
+
+
 def reload_nginx():
     core.mark_reload("nginx")
 

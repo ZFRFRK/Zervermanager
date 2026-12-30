@@ -144,7 +144,26 @@ function zmStagger(elements) {
         { duration: 240, delay: i * 40, easing: 'ease-out', fill: 'backwards' }));
 }
 
+/* Fill the network form with the interfaces the server actually has. */
+async function loadInterfaces() {
+    const select = document.getElementById('net-iface');
+    if (!select) return;
+    const chosen = select.value;
+    let list = [];
+    try {
+        list = await (await fetch('/api/interfaces')).json();
+    } catch (e) { /* keep "All interfaces" so Show still works */ }
+    if (!Array.isArray(list)) list = [];
+    select.innerHTML = list.map(i => `<option value="${zmAttr(i.name)}">${escapeHtml(i.name)}` +
+        `${i.address ? ' · ' + escapeHtml(i.address) : ''}${i.up ? '' : ' (down)'}</option>`).join('') +
+        '<option value="">All interfaces (show only)</option>';
+    if (list.some(i => i.name === chosen)) select.value = chosen;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    loadInterfaces();
+    // refresh when the list is opened, so a newly added card appears
+    document.getElementById('net-iface')?.addEventListener('focus', loadInterfaces);
     document.addEventListener('click', event => {
         const button = event.target.closest('button[data-action]');
         if (button) zmRun(button);

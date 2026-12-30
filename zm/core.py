@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import nginx
+
 import json
 
 import os
@@ -200,6 +202,9 @@ def apply_reloads():
     if not ui._pending:
         return
 
+    if ui._pending & {"apache2", "nginx"} and not DRY_RUN:
+        nginx.sync_https_front_doors()
+
     print()
 
     if "apache2" in ui._pending:
@@ -319,6 +324,13 @@ def service_status(name):
 # The program folder (holds web_config/) and the script the backup timer runs.
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT_PATH = os.path.join(ROOT_DIR, "zervermanager.py")
+
+
+def show(cmd: list) -> bool:
+    """Run a command and print all of its output (run_live hides most of it)."""
+    result = run(cmd)
+    print((result.stdout or result.stderr or "").rstrip())
+    return result.returncode == 0
 
 
 def write_file(path: str, content: str):

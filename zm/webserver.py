@@ -173,6 +173,8 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             sites = (_list_sites(core.APACHE_SITES_AVAILABLE, "/etc/apache2/sites-enabled", "apache")
                      + _list_sites(core.NGINX_SITES_AVAILABLE, "/etc/nginx/sites-enabled", "nginx"))
             self.wfile.write(json.dumps(sites).encode("utf-8"))
+        elif parsed.path == "/api/interfaces":
+            self.wfile.write(json.dumps(network.list_interfaces()).encode())
         elif parsed.path == "/api/features":
             self.wfile.write(json.dumps(webfeatures.state()).encode())
         elif parsed.path == "/api/docker_containers":
@@ -702,7 +704,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                     core.run(["ufw", "deny", port])
                     core.ok(f"Port {port} denied")
                 elif action == "list":
-                    core.run_live(["ufw", "status", "numbered"])
+                    core.show(["ufw", "status", "numbered"])
                 success = True
             elif path == "/api/manage/dns":
                 action = data.get("action")
@@ -752,27 +754,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                     apache_sites.remove_mx_record()
                 success = True
             elif path == "/api/manage/network":
-                action = data.get("action")
-                iface = data.get("iface", "")
-                if action in ("static", "dhcp", "restore") and network.detect_netplan():
-                    success = network.web_netplan(action, iface, data.get("ip", ""),
-                                                  data.get("netmask", ""), data.get("gateway", ""))
-                elif action == "show":
-                    core.run_live(["ip", "addr", "show", iface] if iface else ["ip", "addr", "show"])
-                elif action == "static":
-                    ip = data.get("ip", "")
-                    netmask = data.get("netmask", "255.255.255.0")
-                    gw = data.get("gateway", "")
-                    sys.stdin = terminal.MockStdin([iface, ip, netmask, gw, "yes"])
-                    network.set_interface_static()
-                elif action == "dhcp":
-                    sys.stdin = terminal.MockStdin([iface, "yes"])
-                    network.set_interface_dhcp()
-                elif action == "restore":
-                    sys.stdin = terminal.MockStdin(["yes"])
-                    network.restore_interfaces_backup()
-                if not (action in ("static", "dhcp", "restore") and network.detect_netplan()):
-                    success = True
+                success = network.web_action(data)
             elif path == "/api/manage/os":
                 if data.get("action") == "fix_dpkg":
                     system.fix_dpkg()

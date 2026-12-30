@@ -4,7 +4,7 @@
 
 **A Debian and Ubuntu Server manager with a browser UI and a terminal menu: sites, DNS, mail, databases, Docker and a live shell.**
 
-[![Version](https://img.shields.io/badge/Version-2.4.0-informational.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.5.0-informational.svg)](#)
 [![License: AGPL v3 + Additional Terms](https://img.shields.io/badge/License-AGPLv3%20%2B%20Additional%20Terms-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Debian and Ubuntu Server](https://img.shields.io/badge/Platform-Debian%20%7C%20Ubuntu%20Server-A81D33?logo=linux&logoColor=white)](https://www.debian.org/)
@@ -241,7 +241,6 @@ On Ubuntu, network settings use netplan.
 python3 tests/run_tests.py
 ```
 
-- Work happens on the [`dev`](https://github.com/ZFRFRK/Zervermanager/tree/dev) branch.
 - Backend code is in `zm/`, frontend files in `web_config/`.
 - All guides: [documentation index](docs/INDEX.md).
 - More: [code layout](docs/ARCHITECTURE.md), [API paths](docs/WEB_API.md), [function reference](docs/FUNCTIONS.md).

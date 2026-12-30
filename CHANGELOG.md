@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.0
+
+### Fixed
+- Web network tab: "Show" printed nothing, and static or DHCP on Debian fed answers into the wrong prompts.
+- Firewall status was blank.
+- OpenDKIM failed to start because the config had no `PidFile`.
+- Apache HTTPS sites were unreachable on port 443.
+
+### Changed
+- Web network tab: interfaces are detected and picked from a list.
+- Removed references to the `dev` branch.
+
 ## 2.4.0
 
 ### Fixed

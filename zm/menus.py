@@ -129,7 +129,7 @@ def manage_firewall_menu():
                 core.ok(f"Denied/deleted port {port}.") if r[0] == 0 else core.err(f"Failed to deny port {port}.")
         elif choice == "5":
             print()
-            core.run_live(["ufw", "status", "verbose"])
+            core.show(["ufw", "status", "verbose"])
             print()
         elif choice == "0":
             break
