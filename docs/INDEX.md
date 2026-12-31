@@ -38,8 +38,9 @@ This index supplements the documentation already linked from the project README.
 
 | Document | Subject |
 |---|---|
-| [plans/ROADMAP.md](plans/ROADMAP.md) | Roadmap |
-| [plans/LONG_TERM_ROADMAP.md](plans/LONG_TERM_ROADMAP.md) | Long-term roadmap |
+| [plans/TODO.md](plans/TODO.md) | Todo list with finish dates |
+| [plans/ROADMAP.md](plans/ROADMAP.md) | Near-term plan |
+| [plans/LONG_TERM_ROADMAP.md](plans/LONG_TERM_ROADMAP.md) | Long-term plan |
 
 ## Recommended reading order
 

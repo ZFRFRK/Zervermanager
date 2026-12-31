@@ -142,3 +142,5 @@ Use one document per subject:
 - Terminal lifecycle/protocol changes → `WEB_TERMINAL.md`.
 
 Describe implementation that exists today. Put proposed behaviour in a roadmap or design proposal rather than presenting it as an existing feature.
+
+When a planned item is finished, tick it in [plans/TODO.md](plans/TODO.md) and add the date, in the same change.

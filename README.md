@@ -245,10 +245,9 @@ python3 tests/run_tests.py
 - All guides: [documentation index](docs/INDEX.md).
 - More: [code layout](docs/ARCHITECTURE.md), [API paths](docs/WEB_API.md), [function reference](docs/FUNCTIONS.md).
 
-## Roadmap
+## Plans
 
-- [ ] Firewall rules table
-- [ ] RHEL-family support
+Next up are a firewall rules table and, later, RHEL-family support. See the [near-term plan](docs/plans/ROADMAP.md), the [long-term plan](docs/plans/LONG_TERM_ROADMAP.md) and the [todo list](docs/plans/TODO.md).
 
 ---
 

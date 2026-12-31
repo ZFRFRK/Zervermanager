@@ -14,6 +14,8 @@ sudo zervermanager cert myserver.local you@example.com         # local testing
 
 nginx owns ports 80 and 443. Apache is moved to 8080 (and 8443 for its own HTTPS sites), with nginx in front. This happens automatically the first time you request a certificate.
 
+Apache HTTPS sites get a matching nginx entry on port 443, which forwards to Apache on 8443.
+
 For local certificates, import `/etc/zervermanager/ca/ca.crt` on each test device. Keep `ca.key` private: anyone who has it can create certificates your devices will trust.
 
 ## DKIM

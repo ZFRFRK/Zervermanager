@@ -33,3 +33,16 @@ Safe mode is on: `sudo zervermanager safe-mode off`.
 ## Preview before changing anything
 
 Add `--dry-run` to any command.
+
+## OpenDKIM does not start
+
+```bash
+sudo journalctl -u opendkim -n 30 --no-pager
+grep PidFile /etc/opendkim.conf
+```
+
+The config needs `PidFile /run/opendkim/opendkim.pid`. Versions before 2.5.0 left it out; run `sudo zervermanager dkim yourdomain` again.
+
+## Changing the network address
+
+Do it from the server console where you can. A wrong static address cuts off SSH and the web UI.
