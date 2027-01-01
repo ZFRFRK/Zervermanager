@@ -1,0 +1,772 @@
+diff --git a/docs/FIXES.md b/docs/FIXES.md
+new file mode 100644
+index 0000000..d297cb2
+--- /dev/null
++++ b/docs/FIXES.md
+@@ -0,0 +1,30 @@
++# Fixes: what was wrong and what changed
++
++> **Baseline:** published `main` (`f75110c`), checked on 2027-01-01. A targeted pass, not a full audit.
++
++**Correction:** an earlier version of this document said cross-site POST requests were not rejected. That was wrong. The original code already checked `Origin`. The duplicate check added by mistake has been removed.
++
++| What was wrong | What happens now |
++|---|---|
++| Network requests were not validated before streaming | Invalid requests get `400` with a message the UI shows |
++| Streamed actions shared `stdin`/`stdout` | One runs at a time; others wait |
++| Failed `systemctl` and `ufw` commands reported success | Success follows the exit code |
++| Names or ports starting with `-` became command options; zone names accepted `/` | Rejected |
++| Invalid JSON dropped the connection; body size was unlimited | `400`; `413` above 10 MB (uploads 512 MB) |
++| Predictable `/tmp` paths; no extracted-size limit | Private directories; 1 GB limit |
++| Apps and backups panel crashed on an error reply | Shape is checked first |
++| Network mixed read-only and risky actions | Two forms |
++| Dim text, a password field and a tooltip had accessibility faults | Fixed; 80% page zoom removed |
++| Fonts were not explicitly cached | Cached for a week |
++
++## Test results
++
++- Python: 166 tests, all pass.
++- JavaScript: 14 pass, 24 fail (13 and 25 before these changes). See [PLAN.md](PLAN.md).
++
++## Known limitations
++
++- The web password is optional.
++- No test covers the lock, the WordPress change or the zone-name check.
++- `job_submit` also redirects output without the lock; nothing in `zm/` calls it.
++- On phones, the layout is briefly too wide during page transitions.
+diff --git a/docs/INDEX.md b/docs/INDEX.md
+index 6b1f9d5..e26d5a0 100644
+--- a/docs/INDEX.md
++++ b/docs/INDEX.md
+@@ -16,6 +16,8 @@ This index supplements the documentation already linked from the project README.
+ 
+ | Document | Subject | Intended reader |
+ |---|---|---|
++| [FIXES.md](FIXES.md) | Recent safety fixes and limitations | Maintainers |
++| [PLAN.md](PLAN.md) | Build plan for the roadmap | Maintainers |
+ | [SECURITY_MODEL.md](SECURITY_MODEL.md) | Web access, authentication behaviour, transport and security limitations | Operators and maintainers |
+ | [BACKUPS.md](BACKUPS.md) | Backup types, contents, exclusions, scheduling and restore workflow | Server operators |
+ | [TRANSACTIONS_AND_RECOVERY.md](TRANSACTIONS_AND_RECOVERY.md) | Change transactions, snapshots, rollback, trash and safe mode | Operators and maintainers |
+diff --git a/docs/PLAN.md b/docs/PLAN.md
+new file mode 100644
+index 0000000..210e86a
+--- /dev/null
++++ b/docs/PLAN.md
+@@ -0,0 +1,51 @@
++# Plan: roadmap and todo list
++
++> **Status:** Agreed direction, 2027-01-01. Step 0 is partly done. Tick items in `TODO.md` only once tested.
++
++## Step 0: one trustworthy baseline
++
++- [x] Confirm the newest copy: published `main` (`f75110c`) matches the files supplied for review.
++- [x] Port the reviewed fixes and remove the duplicate cross-site check.
++- [x] Python tests pass with the repository's own helpers (166 tests).
++- [ ] Resolve the 24 failing JavaScript tests:
++  - Not built yet: loading, error and retry states (sites, Docker, features, interfaces, offline).
++  - Layout and accessibility: phone overflow, clipped metric text, colour contrast.
++  - Needs a decision: trivia ticker, offline banner on Help, loading text and symbols.
++
++These groups come mostly from test names; check each test before acting on it.
++
++## Design direction
++
++Audience: one administrator. Job: see the server's state and change it safely. Keep the Hyprland theme and JetBrains Mono.
++
++| Role | Colour |
++|---|---|
++| Background | `#090b10` |
++| Text | `#e8edf5` |
++| Focus and primary action | `#33a6ff` |
++| Healthy | `#8bd49c` |
++| Needs attention | `#f2c879` |
++| Failed or destructive | `#f07885` |
++
++Every risky change (firewall, network, restore, delete) opens a **review tile** beside the form, with a focused border. It shows the exact change, the risk and a confirm button. On phones it is a bottom sheet.
++
++Use plain headings, status colours only for status, and motion only after an action.
++
++## Build order
++
++| Phase | Server | Screens | Done when |
++|---|---|---|---|
++| 1. Secure access | One login design, sessions, CSRF tokens; password at install, otherwise local-only | Setup, login, logout, expiry | No change without logging in |
++| 2. Tests | Permission, CSRF, dangerous actions | Finish step 0 | Suites pass |
++| 3. Recovery | One operation lock, snapshot, rollback | Review tile, progress, interrupted jobs | Failures leave a known state |
++| 4. Firewall | Read and validate rules, auto-revert | Rules table, add and edit | No silent lockout |
++| 5. Polish | Backup manifests and verification | Backup contents, restore review, phone menu | Web and terminal match |
++| 6. Releases | Staged updates, rollback, Debian 12 and Ubuntu 24.04 tests | Version and update status | Repeatable upgrades |
++| 7. RHEL family | Platform adapter | Unavailable features | Tested on real systems |
++
++## Notes
++
++- By default the web UI listens on all interfaces with login off.
++- UFW has no in-place edit or per-rule disable: edit means delete and reinsert. Drop the "enabled" column unless the app stores disabled rules.
++- Fold `_STREAM_LOCK` into the existing `operation_lock`.
++- Long-term stages wait until phase 6, except the shared operation layer, which can start in phase 3.
+diff --git a/tests/test_hardening.py b/tests/test_hardening.py
+new file mode 100644
+index 0000000..61710be
+--- /dev/null
++++ b/tests/test_hardening.py
+@@ -0,0 +1,67 @@
++"""Request limits, upload handling, failed commands and unsafe input."""
++import http.client, io, json, socketserver, threading, unittest, zipfile
++from unittest import mock
++
++from zm import core, webserver
++
++
++class TestHardening(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), webserver.WebUIHandler)
++        cls.server.daemon_threads = True
++        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
++        cls.host = f"127.0.0.1:{cls.server.server_address[1]}"
++
++    @classmethod
++    def tearDownClass(cls):
++        cls.server.shutdown()
++        cls.server.server_close()
++
++    def post(self, path, body=b"{}", headers=None):
++        conn = http.client.HTTPConnection(self.host, timeout=5)
++        self.addCleanup(conn.close)
++        conn.request("POST", path, body, headers or {})
++        reply = conn.getresponse()
++        return reply.status, reply.read().decode()
++
++    def test_cross_origin_post_is_rejected(self):
++        status, _ = self.post("/api/nothing", headers={"Origin": "http://evil.example"})
++        self.assertEqual(status, 403)
++
++    def test_fonts_are_cached(self):
++        conn = http.client.HTTPConnection(self.host, timeout=5)
++        self.addCleanup(conn.close)
++        conn.request("GET", "/fonts/JetBrainsMonoNerdFont-Regular.woff2")
++        reply = conn.getresponse()
++        reply.read()
++        self.assertIn("max-age", reply.getheader("Cache-Control", ""))
++
++    def test_bad_json_gets_400(self):
++        self.assertEqual(self.post("/api/manage/service", b"{oops")[0], 400)
++
++    def test_oversized_body_gets_413(self):
++        headers = {"Content-Length": str(50 * 1024 * 1024)}
++        self.assertEqual(self.post("/api/manage/service", b"", headers)[0], 413)
++
++    def test_failed_commands_are_not_reported_as_success(self):
++        failed = mock.Mock(returncode=1, stdout="", stderr="boom")
++        cases = (("service", {"service": "nginx", "action": "start"}),
++                 ("firewall", {"action": "allow", "port": "80"}))
++        for name, payload in cases:
++            with self.subTest(name), mock.patch.object(core, "run", return_value=failed):
++                _, text = self.post(f"/api/manage/{name}", json.dumps(payload))
++                self.assertIn('"success": false', text)
++
++    def test_option_like_service_name_is_not_run(self):
++        with mock.patch.object(core, "run") as run:
++            self.post("/api/manage/service", json.dumps({"service": "--all", "action": "stop"}))
++            run.assert_not_called()
++
++    def test_upload_uses_private_directory(self):
++        data = io.BytesIO()
++        with zipfile.ZipFile(data, "w") as archive:
++            archive.writestr("index.html", "hi")
++        status, text = self.post("/api/upload_site", data.getvalue())
++        self.assertEqual(status, 200)
++        self.assertNotIn("/tmp/zerver_uploads", json.loads(text[text.index("{"):])["path"])
+diff --git a/web_config/app.js b/web_config/app.js
+index 5552c29..c13482d 100644
+--- a/web_config/app.js
++++ b/web_config/app.js
+@@ -479,6 +479,22 @@ function switchTab(pageId, tabId) {
+ }
+ 
+ // Generic API Form Submitter
++/* Only the fields the chosen change needs are shown, enabled and required. */
++function syncNetworkForm() {
++    const byId = id => document.getElementById(id);
++    const action = byId('net-action').value;
++    const isStatic = action === 'static';
++    const restore = action === 'restore';
++    byId('net-static-fields').classList.toggle('hidden', !isStatic);
++    byId('net-static-fields').querySelectorAll('input').forEach(input => { input.disabled = !isStatic; });
++    byId('net-ip').required = isStatic;
++    byId('net-iface-group').classList.toggle('hidden', restore);
++    byId('net-iface').disabled = restore;
++    byId('net-iface').required = !restore;
++    byId('net-submit-btn').textContent = { static: 'Set static IP', dhcp: 'Set DHCP', restore: 'Restore backup' }[action];
++}
++document.addEventListener('DOMContentLoaded', syncNetworkForm);
++
+ async function submitApiForm(event, endpoint, terminalId) {
+     event.preventDefault();
+     const form = event.target;
+@@ -492,7 +508,7 @@ async function submitApiForm(event, endpoint, terminalId) {
+     let isValid = true;
+     let firstErrorField = null;
+     form.querySelectorAll('[required]').forEach(field => {
+-        if (!field.value.trim()) {
++        if (field.type === 'checkbox' ? !field.checked : !field.value.trim()) {
+             isValid = false;
+             const group = field.closest('.form-group');
+             if (group) {
+@@ -621,6 +637,14 @@ async function submitApiForm(event, endpoint, terminalId) {
+                     term.innerHTML += "<br><br><span style='color: var(--danger); font-weight: 600;'>&#10007; Failed to parse server result.</span>";
+                 }
+             }
++
++        }
++        // Rejected requests (400, 403, 413) carry no result marker.
++        if (!response.ok && !fullText.includes('\n===RESULT===\n')) {
++            let message = 'Server error ' + response.status;
++            try { message = JSON.parse(fullText).error || message; } catch (e) { /* HTML error page */ }
++            setTerminalHTML(message);
++            term.innerHTML += "<br><br><span style='color: var(--danger); font-weight: 600;'>&#10007; Request rejected.</span>";
+         }
+     } catch (err) {
+         term.innerHTML += '<br><br><span style=\'color: var(--danger); font-weight: 600;\'>[!] Network or Server Error: ' + err.message + '</span>';
+@@ -628,6 +652,7 @@ async function submitApiForm(event, endpoint, terminalId) {
+         clearInterval(execTimer);
+         btn.innerHTML = originalHTML;
+         btn.disabled = false;
++        if (endpoint === '/api/manage/network') syncNetworkForm();
+         term.scrollTop = term.scrollHeight;
+         
+         // Refresh status if we are on server management or dashboard
+@@ -1505,7 +1530,7 @@ async function submitModifySite(event, actionType) {
+ 
+ // --- VHost Pseudo-Editor Syntax Highlighting ---
+ function escapeHtml(text) {
+-    return text.replace(/&/g, '&amp;')
++    return String(text ?? '').replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+ }
+diff --git a/web_config/features.js b/web_config/features.js
+index 62fe905..caeb35e 100644
+--- a/web_config/features.js
++++ b/web_config/features.js
+@@ -108,7 +108,10 @@ function zmImageRow([image, id, size]) {
+ async function loadFeatures() {
+     let data;
+     try {
+-        data = await (await fetch(ZM_FEATURES_URL)).json();
++        const res = await fetch(ZM_FEATURES_URL);
++        data = await res.json();
++        // An error reply is valid JSON too, so check the shape before using it.
++        if (!res.ok || !Array.isArray(data.apps) || !Array.isArray(data.servers)) throw new Error('Bad reply');
+     } catch (e) {
+         showToast('Could not load apps and backups.', 'error');
+         return;
+@@ -148,22 +151,25 @@ function zmStagger(elements) {
+ async function loadInterfaces() {
+     const select = document.getElementById('net-iface');
+     if (!select) return;
+-    const chosen = select.value;
+     let list = [];
+     try {
+         list = await (await fetch('/api/interfaces')).json();
+     } catch (e) { /* keep "All interfaces" so Show still works */ }
+     if (!Array.isArray(list)) list = [];
+-    select.innerHTML = list.map(i => `<option value="${zmAttr(i.name)}">${escapeHtml(i.name)}` +
+-        `${i.address ? ' · ' + escapeHtml(i.address) : ''}${i.up ? '' : ' (down)'}</option>`).join('') +
+-        '<option value="">All interfaces (show only)</option>';
+-    if (list.some(i => i.name === chosen)) select.value = chosen;
++    const options = list.map(i => `<option value="${zmAttr(i.name)}">${escapeHtml(i.name)}` +
++        `${i.address ? ' · ' + escapeHtml(i.address) : ''}${i.up ? '' : ' (down)'}</option>`).join('');
++    for (const [id, first] of [['net-iface', 'Choose an interface'], ['net-show-iface', 'All interfaces']]) {
++        const target = document.getElementById(id);
++        const previous = target.value;
++        target.innerHTML = `<option value="">${first}</option>` + options;
++        if (list.some(i => i.name === previous)) target.value = previous;
++    }
+ }
+ 
+ document.addEventListener('DOMContentLoaded', () => {
+     loadInterfaces();
+     // refresh when the list is opened, so a newly added card appears
+-    document.getElementById('net-iface')?.addEventListener('focus', loadInterfaces);
++    ['net-iface', 'net-show-iface'].forEach(id => document.getElementById(id)?.addEventListener('focus', loadInterfaces));
+     document.addEventListener('click', event => {
+         const button = event.target.closest('button[data-action]');
+         if (button) zmRun(button);
+diff --git a/web_config/index.html b/web_config/index.html
+index 67258d2..7966a48 100644
+--- a/web_config/index.html
++++ b/web_config/index.html
+@@ -405,7 +405,7 @@
+                             </div>
+                             <div class="form-group">
+                                 <label>Database password</label>
+-                                <input type="password" class="form-control" name="db_pass" required>
++                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required>
+                             </div>
+ 
+                             <details class="form-details">
+@@ -493,7 +493,7 @@
+                             </div>
+                             <div class="form-group">
+                                 <label>Database password</label>
+-                                <input type="password" class="form-control" name="db_pass" required>
++                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required>
+                             </div>
+ 
+                             <details class="form-details">
+@@ -594,7 +594,7 @@
+                             </div>
+                             <div class="form-group">
+                                 <label>Database password</label>
+-                                <input type="password" class="form-control" name="db_pass" required>
++                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required>
+                             </div>
+                             <div class="btn-row">
+                                 <button type="submit" class="btn btn-primary">Install WordPress</button>
+@@ -772,7 +772,7 @@
+                             <input type="hidden" id="mod-domain-db" name="domain">
+                             <div class="form-group">
+                                 <label>New database password</label>
+-                                <input type="password" class="form-control" name="db_pass" required autocomplete="new-password">
++                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required autocomplete="new-password">
+                             </div>
+                             <p style="font-size:var(--text-body);color:var(--text-muted);margin-bottom:24px">Updates MariaDB and syncs the password in <code>wp-config.php</code> or <code>index.php</code> automatically.</p>
+                             <button type="submit" class="btn btn-primary">Update password</button>
+@@ -1434,25 +1434,31 @@
+ 
+                 <div class="card">
+                     <form onsubmit="submitApiForm(event, '/api/manage/network', 'network-term')">
++                        <input type="hidden" name="action" value="show">
+                         <div class="form-group">
+-                            <label>Action</label>
+-                            <select class="form-control" name="action" id="net-action" onchange="document.getElementById('net-static-fields').classList.toggle('hidden', this.value !== 'static')" required>
+-                                <option value="show">Show current IP config</option>
++                            <label for="net-show-iface">Interface</label>
++                            <select class="form-control" name="iface" id="net-show-iface"><option value="">All interfaces</option></select>
++                        </div>
++                        <button type="submit" class="btn btn-primary">Show current IP configuration</button>
++                    </form>
++
++                    <form id="net-change-form" class="mt-4" onsubmit="submitApiForm(event, '/api/manage/network', 'network-term')">
++                        <div class="form-group">
++                            <label for="net-action">Change</label>
++                            <select class="form-control" name="action" id="net-action" onchange="syncNetworkForm()">
+                                 <option value="static">Set static IP</option>
+                                 <option value="dhcp">Set DHCP</option>
+                                 <option value="restore">Restore backup</option>
+                             </select>
+                         </div>
+-                        
+-                        <div class="form-group">
+-                            <label>Interface name (e.g. eth0)</label>
+-                            <select class="form-control" name="iface" id="net-iface"><option value="">Detecting...</option></select>
++                        <div class="form-group" id="net-iface-group">
++                            <label for="net-iface">Interface to change</label>
++                            <select class="form-control" name="iface" id="net-iface"><option value="">Choose an interface</option></select>
+                         </div>
+-
+-                        <div id="net-static-fields" class="hidden">
++                        <div id="net-static-fields">
+                             <div class="form-group">
+                                 <label>New IP address (e.g. 192.168.1.100)</label>
+-                                <input type="text" class="form-control" name="ip">
++                                <input type="text" class="form-control" name="ip" id="net-ip">
+                             </div>
+                             <div class="form-group">
+                                 <label>Subnet mask (e.g. 255.255.255.0)</label>
+@@ -1463,14 +1469,12 @@
+                                 <input type="text" class="form-control" name="gateway">
+                             </div>
+                         </div>
+-
+                         <div class="form-group mt-4">
+-                                <label class="checkbox-label danger">
+-                                    <input type="checkbox" name="confirm"> I understand network changes may cause me to lose SSH connectivity.
+-                                </label>
+-                            </div>
+-
+-                        <button type="submit" class="btn btn-primary mt-4">Apply network changes</button>
++                            <label class="checkbox-label danger">
++                                <input type="checkbox" name="confirm" id="net-confirm" required> I understand network changes may cause me to lose SSH connectivity.
++                            </label>
++                        </div>
++                        <button type="submit" class="btn btn-primary mt-4" id="net-submit-btn">Set static IP</button>
+                     </form>
+                     <div class="terminal-header" style="margin-top:20px">
+                         <div class="terminal-label">output</div>
+diff --git a/web_config/motion.js b/web_config/motion.js
+index ed362fc..387a5c9 100644
+--- a/web_config/motion.js
++++ b/web_config/motion.js
+@@ -205,7 +205,7 @@
+     /* 7. Collapsed sidebar: a label appears next to the icon you're pointing at. */
+     safe(() => {
+         const tip = document.createElement('div');
+-        tip.className = 'hy-tip'; tip.setAttribute('role', 'tooltip');
++        tip.className = 'hy-tip'; tip.setAttribute('role', 'tooltip'); tip.setAttribute('aria-hidden', 'true'); // repeats the link's own name
+         document.body.appendChild(tip);
+         const show = (el) => {
+             const sb = el.closest('.sidebar');
+diff --git a/web_config/style.css b/web_config/style.css
+index 498fb5e..c3bca9f 100644
+--- a/web_config/style.css
++++ b/web_config/style.css
+@@ -7856,9 +7856,8 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
+ /* ═════════════════════════════════════════════════════════════════════
+    v18 — SCALE · TYPE · SMOOTHNESS
+ ═════════════════════════════════════════════════════════════════════ */
+-/* 80% presentation, like a browser at 80% zoom. Change --ui-zoom to taste (1 = off). */
+-:root { --ui-zoom: .8; --vh1: calc(1vh / var(--ui-zoom)); --vw1: calc(1vw / var(--ui-zoom)); }
+-html { zoom: var(--ui-zoom); }
++/* Viewport units used by full-height layouts. */
++:root { --vh1: 1vh; --vw1: 1vw; }
+ 
+ /* One easing language everywhere: fast start, long soft landing. */
+ :root {
+@@ -9055,9 +9054,9 @@ form.zx-danger .form-group:has(select[name="action"]) .form-control { border-col
+     --hypr-active-border: var(--hy-border);
+ 
+     /* 9 — dynamic viewport units (they follow Safari's collapsing bars). */
+-    --vh1: calc(1dvh / var(--ui-zoom));
++    --vh1: 1dvh;
+ }
+-@supports not (height: 1dvh) { :root { --vh1: calc(1vh / var(--ui-zoom)); } }
++@supports not (height: 1dvh) { :root { --vh1: 1vh; } }
+ 
+ /* 8 — floating layers are the lightest surface and get a top highlight instead of relying on shadow. */
+ html body :is(.fx-select-menu, #dialog-box, .modal-box, .modal-content, .toast, .hy-tip, .fx-pal, .kbd-panel) {
+@@ -9542,7 +9541,7 @@ html[data-motion="reduce"] .zx-fact { transition: none; }
+     /* type */
+     --text:        #e8edf5;
+     --text-muted:  #98a4b5;
+-    --text-dim:    #6d7a8d;
++    --text-dim:    #8b96a8;
+ 
+     /* accents — blue primary · violet secondary · cyan small highlights */
+     --zx-blue:   #33a6ff;
+@@ -9906,7 +9905,7 @@ html body .phone-qr-url, html body .hdr-phone, html body .fx-health-text strong
+ 
+     --text: #e8edf5;
+     --text-muted: #98a4b5;
+-    --text-dim: #6d7a8d;
++    --text-dim: #8b96a8;
+ 
+     --accent: var(--zx-blue);
+     --accent2: var(--zx-violet);
+@@ -10652,3 +10651,14 @@ html[data-theme="glass"] body .zx-term-card { background-color: rgb(255 255 255
+     html[data-theme="glass"] body .nav-menu .nav-item.active .nav-icon,
+     html[data-theme="glass"] body .nav-menu .nav-item.active svg { color: var(--zx-blue) !important; background: transparent !important; box-shadow: none !important; }
+ }
++
++/* Separate the read-only check from the form that changes the server. */
++#net-change-form { border-top: 1px solid rgba(255,255,255,.1); padding-top: 20px; margin-top: 24px; }
++
++/* Shorter screens: tighten the sidebar so every page stays in view. */
++@media (min-width: 901px) and (max-height: 860px) {
++    .sidebar .nav-item { padding-top: 5px; padding-bottom: 5px; min-height: 0; margin-top: 0; margin-bottom: 0; }
++    .sidebar .nav-item :is(svg, .nav-icon) { max-height: 20px; }
++    .sidebar .nav-section { margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
++    .sidebar .nav-section-title { margin-top: 4px; margin-bottom: 0; padding-top: 2px; padding-bottom: 2px; }
++}
+diff --git a/zm/network.py b/zm/network.py
+index e47c15b..ab763c0 100644
+--- a/zm/network.py
++++ b/zm/network.py
+@@ -469,6 +469,11 @@ def apply_interfaces(action: str, iface: str, ip: str = "", netmask: str = "", g
+     return True
+ 
+ 
++def has_network_confirmation(data: dict) -> bool:
++    """Only the ticked checkbox value counts as consent."""
++    return data.get("confirm") == "on"
++
++
+ def web_action(data: dict) -> bool:
+     action, iface = data.get("action"), str(data.get("iface", "")).strip()
+     if action == "show":
+@@ -476,7 +481,7 @@ def web_action(data: dict) -> bool:
+     if action not in ("static", "dhcp", "restore"):
+         core.err("Unknown action.")
+         return False
+-    if data.get("confirm") != "on":
++    if not has_network_confirmation(data):
+         core.err("Tick the box that you understand you may lose the connection.")
+         return False
+     if action != "restore" and iface not in [i["name"] for i in list_interfaces()]:
+diff --git a/zm/webserver.py b/zm/webserver.py
+index 1d5ef36..1b2289a 100644
+--- a/zm/webserver.py
++++ b/zm/webserver.py
+@@ -8,6 +8,8 @@ from . import constants
+ 
+ from . import certs
+ 
++import threading
++import ipaddress
+ import http.server
+ import json
+ import os
+@@ -81,6 +83,63 @@ def _origin_allowed(origin: str, host: str) -> bool:
+     return not host or parsed.netloc.lower() == host.lower()
+ 
+ 
++# sys.stdin/stdout are process-wide, so only one streamed action may own them.
++_STREAM_LOCK = threading.Lock()
++_IFACE_RE = re.compile(r"[A-Za-z0-9_.:@-]{1,15}")
++
++
++def _network_validation_error(data):
++    """Return why a network request is invalid, or None if it is acceptable."""
++    action = data.get("action")
++    iface = str(data.get("iface") or "").strip()
++    if action not in ("show", "static", "dhcp", "restore"):
++        return "Choose a valid network action."
++    if iface and not _IFACE_RE.fullmatch(iface):
++        return "Invalid interface name."
++    if action == "show":
++        return None
++    if not network.has_network_confirmation(data):
++        return "Network change acknowledgment is required."
++    if action == "restore":
++        return None
++    if not iface:
++        return "Interface name is required."
++    if action == "dhcp":
++        return None
++    ip = str(data.get("ip") or "").strip()
++    if not ip:
++        return "IP address is required for a static configuration."
++    mask = str(data.get("netmask") or "").strip()
++    try:
++        ipaddress.IPv4Interface(ip)
++        if mask:
++            ipaddress.IPv4Network(f"0.0.0.0/{mask}")
++    except ValueError:
++        return "Invalid IP address or subnet mask."
++    gateway = str(data.get("gateway") or "").strip()
++    if gateway:
++        try:
++            ipaddress.IPv4Address(gateway)
++        except ValueError:
++            return "Invalid gateway address."
++    return None
++
++
++MAX_BODY = 10 * 1024 * 1024
++MAX_UPLOAD = 512 * 1024 * 1024
++MAX_EXTRACTED = 1024 * 1024 * 1024
++
++
++def _run_reported(cmd, done):
++    """Run a command and report success only if it exited cleanly."""
++    result = core.run(cmd)
++    if result.returncode == 0:
++        core.ok(done)
++        return True
++    core.err((result.stderr or result.stdout or "Command failed.").strip())
++    return False
++
++
+ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+     def __init__(self, *args, **kwargs):
+         # Serve static files from the web_config directory
+@@ -217,7 +276,27 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+         else:
+             self.wfile.write(b"{}")
+ 
++    def send_response(self, code, message=None):
++        super().send_response(code, message)
++        # About 4 MB of fonts: let the browser keep them for a week.
++        if code == 200 and getattr(self, "path", "").startswith("/fonts/"):
++            self.send_header("Cache-Control", "private, max-age=604800")
++
+     def do_POST(self):
++        try:
++            length = int(self.headers.get("Content-Length", 0))
++        except ValueError:
++            length = -1
++        limit = MAX_UPLOAD if self.path.startswith("/api/upload_site") else MAX_BODY
++        if not 0 <= length <= limit:
++            self.send_error(400 if length < 0 else 413)
++            return
++        try:
++            self._route_post()
++        except (json.JSONDecodeError, UnicodeDecodeError):
++            self.send_error(400, "Invalid JSON")
++
++    def _route_post(self):
+         parsed = urllib.parse.urlparse(self.path)
+ 
+         # Open access: no login or CSRF token required
+@@ -291,17 +370,10 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+             self.wfile.write(b'{"success": false, "error": "No content"}')
+             return
+ 
+-        query = urllib.parse.parse_qs(parsed.query)
+-        query.get("filename", ["site.zip"])[0]
+-        
+-        upload_dir = "/tmp/zerver_uploads"
+-        if not os.path.exists(upload_dir):
+-            os.makedirs(upload_dir, exist_ok=True)
+-            
+-        import uuid, zipfile
+-        uid = str(uuid.uuid4())[:8]
+-        temp_zip_path = os.path.join(upload_dir, f"upload_{uid}.zip")
+-        extract_path = os.path.join(upload_dir, f"site_{uid}")
++        import shutil, tempfile, zipfile
++        upload_dir = tempfile.mkdtemp(prefix="zerver_upload_")
++        temp_zip_path = os.path.join(upload_dir, "upload.zip")
++        extract_path = os.path.join(upload_dir, "site")
+         
+         try:
+             with open(temp_zip_path, "wb") as f:
+@@ -313,10 +385,10 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+                     f.write(chunk)
+                     bytes_read += len(chunk)
+                     
+-            if not os.path.exists(extract_path):
+-                os.makedirs(extract_path, exist_ok=True)
+-                
++            os.mkdir(extract_path)
+             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
++                if sum(i.file_size for i in zip_ref.infolist()) > MAX_EXTRACTED:
++                    raise ValueError("Archive is too large when extracted.")
+                 zip_ref.extractall(extract_path)
+                 
+             if os.path.exists(temp_zip_path):
+@@ -328,6 +400,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+             response = {"success": True, "path": extract_path}
+             self.wfile.write(json.dumps(response).encode("utf-8"))
+         except Exception as e:
++            shutil.rmtree(upload_dir, ignore_errors=True)
+             self.send_response(500)
+             self.send_header("Content-Type", "application/json")
+             self.end_headers()
+@@ -537,6 +610,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+             def isatty(self): return False
+             def fileno(self): raise io.UnsupportedOperation()
+             
++        _STREAM_LOCK.acquire()
+         old_stdout = sys.stdout
+         old_stdin = sys.stdin
+         sys.stdout = StreamingLogger(self.wfile)
+@@ -546,6 +620,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+         import sys, json
+         sys.stdout = old_stdout
+         sys.stdin = old_stdin
++        _STREAM_LOCK.release()
+         result = {"success": success}
+         if domain:
+             result["domain"] = domain
+@@ -626,6 +701,17 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+         post_data = self.rfile.read(content_length) if content_length > 0 else b'{}'
+         data = json.loads(post_data.decode('utf-8'))
+         
++        if path == "/api/manage/network":
++            error = _network_validation_error(data)
++            if error:
++                body = json.dumps({"success": False, "error": error}).encode()
++                self.send_response(400)
++                self.send_header("Content-Type", "application/json")
++                self.send_header("Content-Length", str(len(body)))
++                self.end_headers()
++                self.wfile.write(body)
++                return
++
+         old_stdout, old_stdin = self._setup_stream()
+         import sys
+         
+@@ -683,29 +769,26 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+             elif path == "/api/manage/service":
+                 svc = data.get("service")
+                 action = data.get("action")
+-                if action in ["start", "stop", "restart", "enable", "disable"] and svc:
+-                    core.run(["systemctl", action, svc])
+-                    core.ok(f"Successfully executed {action} on {svc}")
+-                    success = True
++                if action in ["start", "stop", "restart", "enable", "disable"] and svc and not str(svc).startswith("-"):
++                    success = _run_reported(["systemctl", action, svc],
++                                            f"Successfully executed {action} on {svc}")
+             elif path == "/api/manage/firewall":
+                 action = data.get("action")
+-                port = data.get("port", "")
++                port = str(data.get("port", "")).strip()
++                if port.startswith("-"):
++                    raise ValueError("Invalid port.")
+                 if action == "enable":
+-                    core.run(["ufw", "--force", "enable"])
+-                    core.ok("UFW Firewall Enabled")
++                    success = _run_reported(["ufw", "--force", "enable"], "UFW Firewall Enabled")
+                 elif action == "disable":
+-                    core.run(["ufw", "disable"])
+-                    core.ok("UFW Firewall Disabled")
++                    success = _run_reported(["ufw", "disable"], "UFW Firewall Disabled")
+                 elif action == "allow" and port:
+-                    core.run(["ufw", "allow", port])
+-                    core.ok(f"Port {port} allowed")
++                    success = _run_reported(["ufw", "allow", port], f"Port {port} allowed")
+                 elif action == "deny" and port:
+                     core.run(["ufw", "delete", "allow", port])
+-                    core.run(["ufw", "deny", port])
+-                    core.ok(f"Port {port} denied")
++                    success = _run_reported(["ufw", "deny", port], f"Port {port} denied")
+                 elif action == "list":
+                     core.show(["ufw", "status", "numbered"])
+-                success = True
++                    success = True
+             elif path == "/api/manage/dns":
+                 action = data.get("action")
+                 domain = data.get("domain", "")
+@@ -721,6 +804,8 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
+                 elif action == "delete":
+                     # Directly delete the zone by name, bypassing the interactive
+                     # pick_zones() selector which expects a numeric index, not a domain name.
++                    if "/" in domain or domain.startswith("."):
++                        raise ValueError("Invalid domain name.")
+                     if domain:
+                         dns_mod.remove_zone_from_conf(domain)
+                         zonefile = f"{core.BIND_DIR}/db.{domain}"
+diff --git a/zm/wordpress.py b/zm/wordpress.py
+index 2f2b60c..e928079 100644
+--- a/zm/wordpress.py
++++ b/zm/wordpress.py
+@@ -25,22 +25,24 @@ import contextlib
+ 
+ def _install_wordpress(domain, docroot, db_name, db_user, db_pass, web_server="apache"):
+     """Download and configure WordPress into docroot."""
+-    import urllib.request, tarfile, shutil
++    import urllib.request, tarfile, shutil, tempfile
+ 
+-    wp_tar = "/tmp/wordpress.tar.gz"
++    work = tempfile.mkdtemp(prefix="zm_wp_")   # private, unpredictable
++    wp_tar = os.path.join(work, "wordpress.tar.gz")
+     core.step("Downloading WordPress...")
+     try:
+         urllib.request.urlretrieve("https://wordpress.org/latest.tar.gz", wp_tar)
+     except Exception as e:
+         core.err(f"Download failed: {e}")
++        shutil.rmtree(work, ignore_errors=True)
+         return False
+ 
+     core.step("Extracting WordPress...")
+     try:
+         with tarfile.open(wp_tar, "r:gz") as tar:
+-            tar.extractall("/tmp/")
++            tar.extractall(work)
+         Path(docroot).mkdir(parents=True, exist_ok=True)
+-        for item in Path("/tmp/wordpress").iterdir():
++        for item in Path(work, "wordpress").iterdir():
+             dest = Path(docroot) / item.name
+             if dest.exists():
+                 if dest.is_dir(): shutil.rmtree(dest)
+@@ -50,8 +52,7 @@ def _install_wordpress(domain, docroot, db_name, db_user, db_pass, web_server="a
+         core.err(f"Extract failed: {e}")
+         return False
+     finally:
+-        with contextlib.suppress(BaseException): os.remove(wp_tar)
+-        with contextlib.suppress(BaseException): shutil.rmtree("/tmp/wordpress", ignore_errors=True)
++        shutil.rmtree(work, ignore_errors=True)
+ 
+     # Write wp-config.php
+     wp_config_src = Path(docroot) / "wp-config-sample.php"
