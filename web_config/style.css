@@ -7856,9 +7856,8 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 /* ═════════════════════════════════════════════════════════════════════
    v18 — SCALE · TYPE · SMOOTHNESS
 ═════════════════════════════════════════════════════════════════════ */
-/* 80% presentation, like a browser at 80% zoom. Change --ui-zoom to taste (1 = off). */
-:root { --ui-zoom: .8; --vh1: calc(1vh / var(--ui-zoom)); --vw1: calc(1vw / var(--ui-zoom)); }
-html { zoom: var(--ui-zoom); }
+/* Viewport units used by full-height layouts. */
+:root { --vh1: 1vh; --vw1: 1vw; }
 
 /* One easing language everywhere: fast start, long soft landing. */
 :root {
@@ -9055,9 +9054,9 @@ form.zx-danger .form-group:has(select[name="action"]) .form-control { border-col
     --hypr-active-border: var(--hy-border);
 
     /* 9 — dynamic viewport units (they follow Safari's collapsing bars). */
-    --vh1: calc(1dvh / var(--ui-zoom));
+    --vh1: 1dvh;
 }
-@supports not (height: 1dvh) { :root { --vh1: calc(1vh / var(--ui-zoom)); } }
+@supports not (height: 1dvh) { :root { --vh1: 1vh; } }
 
 /* 8 — floating layers are the lightest surface and get a top highlight instead of relying on shadow. */
 html body :is(.fx-select-menu, #dialog-box, .modal-box, .modal-content, .toast, .hy-tip, .fx-pal, .kbd-panel) {
@@ -9542,7 +9541,7 @@ html[data-motion="reduce"] .zx-fact { transition: none; }
     /* type */
     --text:        #e8edf5;
     --text-muted:  #98a4b5;
-    --text-dim:    #6d7a8d;
+    --text-dim:    #8b96a8;
 
     /* accents — blue primary · violet secondary · cyan small highlights */
     --zx-blue:   #33a6ff;
@@ -9906,7 +9905,7 @@ html body .phone-qr-url, html body .hdr-phone, html body .fx-health-text strong 
 
     --text: #e8edf5;
     --text-muted: #98a4b5;
-    --text-dim: #6d7a8d;
+    --text-dim: #8b96a8;
 
     --accent: var(--zx-blue);
     --accent2: var(--zx-violet);
@@ -10651,4 +10650,15 @@ html[data-theme="glass"] body .zx-term-card { background-color: rgb(255 255 255 
     }
     html[data-theme="glass"] body .nav-menu .nav-item.active .nav-icon,
     html[data-theme="glass"] body .nav-menu .nav-item.active svg { color: var(--zx-blue) !important; background: transparent !important; box-shadow: none !important; }
+}
+
+/* Separate the read-only check from the form that changes the server. */
+#net-change-form { border-top: 1px solid rgba(255,255,255,.1); padding-top: 20px; margin-top: 24px; }
+
+/* Shorter screens: tighten the sidebar so every page stays in view. */
+@media (min-width: 901px) and (max-height: 860px) {
+    .sidebar .nav-item { padding-top: 5px; padding-bottom: 5px; min-height: 0; margin-top: 0; margin-bottom: 0; }
+    .sidebar .nav-item :is(svg, .nav-icon) { max-height: 20px; }
+    .sidebar .nav-section { margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
+    .sidebar .nav-section-title { margin-top: 4px; margin-bottom: 0; padding-top: 2px; padding-bottom: 2px; }
 }

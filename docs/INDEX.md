@@ -16,6 +16,8 @@ This index supplements the documentation already linked from the project README.
 
 | Document | Subject | Intended reader |
 |---|---|---|
+| [FIXES.md](FIXES.md) | Recent safety fixes and limitations | Maintainers |
+| [PLAN.md](PLAN.md) | Build plan for the roadmap | Maintainers |
 | [SECURITY_MODEL.md](SECURITY_MODEL.md) | Web access, authentication behaviour, transport and security limitations | Operators and maintainers |
 | [BACKUPS.md](BACKUPS.md) | Backup types, contents, exclusions, scheduling and restore workflow | Server operators |
 | [TRANSACTIONS_AND_RECOVERY.md](TRANSACTIONS_AND_RECOVERY.md) | Change transactions, snapshots, rollback, trash and safe mode | Operators and maintainers |

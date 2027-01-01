@@ -8,6 +8,8 @@ from . import constants
 
 from . import certs
 
+import threading
+import ipaddress
 import http.server
 import json
 import os
@@ -79,6 +81,63 @@ def _origin_allowed(origin: str, host: str) -> bool:
     if parsed.scheme not in ("http", "https"):
         return False
     return not host or parsed.netloc.lower() == host.lower()
+
+
+# sys.stdin/stdout are process-wide, so only one streamed action may own them.
+_STREAM_LOCK = threading.Lock()
+_IFACE_RE = re.compile(r"[A-Za-z0-9_.:@-]{1,15}")
+
+
+def _network_validation_error(data):
+    """Return why a network request is invalid, or None if it is acceptable."""
+    action = data.get("action")
+    iface = str(data.get("iface") or "").strip()
+    if action not in ("show", "static", "dhcp", "restore"):
+        return "Choose a valid network action."
+    if iface and not _IFACE_RE.fullmatch(iface):
+        return "Invalid interface name."
+    if action == "show":
+        return None
+    if not network.has_network_confirmation(data):
+        return "Network change acknowledgment is required."
+    if action == "restore":
+        return None
+    if not iface:
+        return "Interface name is required."
+    if action == "dhcp":
+        return None
+    ip = str(data.get("ip") or "").strip()
+    if not ip:
+        return "IP address is required for a static configuration."
+    mask = str(data.get("netmask") or "").strip()
+    try:
+        ipaddress.IPv4Interface(ip)
+        if mask:
+            ipaddress.IPv4Network(f"0.0.0.0/{mask}")
+    except ValueError:
+        return "Invalid IP address or subnet mask."
+    gateway = str(data.get("gateway") or "").strip()
+    if gateway:
+        try:
+            ipaddress.IPv4Address(gateway)
+        except ValueError:
+            return "Invalid gateway address."
+    return None
+
+
+MAX_BODY = 10 * 1024 * 1024
+MAX_UPLOAD = 512 * 1024 * 1024
+MAX_EXTRACTED = 1024 * 1024 * 1024
+
+
+def _run_reported(cmd, done):
+    """Run a command and report success only if it exited cleanly."""
+    result = core.run(cmd)
+    if result.returncode == 0:
+        core.ok(done)
+        return True
+    core.err((result.stderr or result.stdout or "Command failed.").strip())
+    return False
 
 
 class WebUIHandler(http.server.SimpleHTTPRequestHandler):
@@ -217,7 +276,27 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
         else:
             self.wfile.write(b"{}")
 
+    def send_response(self, code, message=None):
+        super().send_response(code, message)
+        # About 4 MB of fonts: let the browser keep them for a week.
+        if code == 200 and getattr(self, "path", "").startswith("/fonts/"):
+            self.send_header("Cache-Control", "private, max-age=604800")
+
     def do_POST(self):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = -1
+        limit = MAX_UPLOAD if self.path.startswith("/api/upload_site") else MAX_BODY
+        if not 0 <= length <= limit:
+            self.send_error(400 if length < 0 else 413)
+            return
+        try:
+            self._route_post()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self.send_error(400, "Invalid JSON")
+
+    def _route_post(self):
         parsed = urllib.parse.urlparse(self.path)
 
         # Open access: no login or CSRF token required
@@ -291,17 +370,10 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(b'{"success": false, "error": "No content"}')
             return
 
-        query = urllib.parse.parse_qs(parsed.query)
-        query.get("filename", ["site.zip"])[0]
-        
-        upload_dir = "/tmp/zerver_uploads"
-        if not os.path.exists(upload_dir):
-            os.makedirs(upload_dir, exist_ok=True)
-            
-        import uuid, zipfile
-        uid = str(uuid.uuid4())[:8]
-        temp_zip_path = os.path.join(upload_dir, f"upload_{uid}.zip")
-        extract_path = os.path.join(upload_dir, f"site_{uid}")
+        import shutil, tempfile, zipfile
+        upload_dir = tempfile.mkdtemp(prefix="zerver_upload_")
+        temp_zip_path = os.path.join(upload_dir, "upload.zip")
+        extract_path = os.path.join(upload_dir, "site")
         
         try:
             with open(temp_zip_path, "wb") as f:
@@ -313,10 +385,10 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                     f.write(chunk)
                     bytes_read += len(chunk)
                     
-            if not os.path.exists(extract_path):
-                os.makedirs(extract_path, exist_ok=True)
-                
+            os.mkdir(extract_path)
             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
+                if sum(i.file_size for i in zip_ref.infolist()) > MAX_EXTRACTED:
+                    raise ValueError("Archive is too large when extracted.")
                 zip_ref.extractall(extract_path)
                 
             if os.path.exists(temp_zip_path):
@@ -328,6 +400,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             response = {"success": True, "path": extract_path}
             self.wfile.write(json.dumps(response).encode("utf-8"))
         except Exception as e:
+            shutil.rmtree(upload_dir, ignore_errors=True)
             self.send_response(500)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -537,6 +610,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             def isatty(self): return False
             def fileno(self): raise io.UnsupportedOperation()
             
+        _STREAM_LOCK.acquire()
         old_stdout = sys.stdout
         old_stdin = sys.stdin
         sys.stdout = StreamingLogger(self.wfile)
@@ -546,6 +620,7 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
         import sys, json
         sys.stdout = old_stdout
         sys.stdin = old_stdin
+        _STREAM_LOCK.release()
         result = {"success": success}
         if domain:
             result["domain"] = domain
@@ -626,6 +701,17 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
         post_data = self.rfile.read(content_length) if content_length > 0 else b'{}'
         data = json.loads(post_data.decode('utf-8'))
         
+        if path == "/api/manage/network":
+            error = _network_validation_error(data)
+            if error:
+                body = json.dumps({"success": False, "error": error}).encode()
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
         old_stdout, old_stdin = self._setup_stream()
         import sys
         
@@ -683,29 +769,26 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
             elif path == "/api/manage/service":
                 svc = data.get("service")
                 action = data.get("action")
-                if action in ["start", "stop", "restart", "enable", "disable"] and svc:
-                    core.run(["systemctl", action, svc])
-                    core.ok(f"Successfully executed {action} on {svc}")
-                    success = True
+                if action in ["start", "stop", "restart", "enable", "disable"] and svc and not str(svc).startswith("-"):
+                    success = _run_reported(["systemctl", action, svc],
+                                            f"Successfully executed {action} on {svc}")
             elif path == "/api/manage/firewall":
                 action = data.get("action")
-                port = data.get("port", "")
+                port = str(data.get("port", "")).strip()
+                if port.startswith("-"):
+                    raise ValueError("Invalid port.")
                 if action == "enable":
-                    core.run(["ufw", "--force", "enable"])
-                    core.ok("UFW Firewall Enabled")
+                    success = _run_reported(["ufw", "--force", "enable"], "UFW Firewall Enabled")
                 elif action == "disable":
-                    core.run(["ufw", "disable"])
-                    core.ok("UFW Firewall Disabled")
+                    success = _run_reported(["ufw", "disable"], "UFW Firewall Disabled")
                 elif action == "allow" and port:
-                    core.run(["ufw", "allow", port])
-                    core.ok(f"Port {port} allowed")
+                    success = _run_reported(["ufw", "allow", port], f"Port {port} allowed")
                 elif action == "deny" and port:
                     core.run(["ufw", "delete", "allow", port])
-                    core.run(["ufw", "deny", port])
-                    core.ok(f"Port {port} denied")
+                    success = _run_reported(["ufw", "deny", port], f"Port {port} denied")
                 elif action == "list":
                     core.show(["ufw", "status", "numbered"])
-                success = True
+                    success = True
             elif path == "/api/manage/dns":
                 action = data.get("action")
                 domain = data.get("domain", "")
@@ -721,6 +804,8 @@ class WebUIHandler(http.server.SimpleHTTPRequestHandler):
                 elif action == "delete":
                     # Directly delete the zone by name, bypassing the interactive
                     # pick_zones() selector which expects a numeric index, not a domain name.
+                    if "/" in domain or domain.startswith("."):
+                        raise ValueError("Invalid domain name.")
                     if domain:
                         dns_mod.remove_zone_from_conf(domain)
                         zonefile = f"{core.BIND_DIR}/db.{domain}"

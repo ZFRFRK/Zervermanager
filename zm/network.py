@@ -469,6 +469,11 @@ def apply_interfaces(action: str, iface: str, ip: str = "", netmask: str = "", g
     return True
 
 
+def has_network_confirmation(data: dict) -> bool:
+    """Only the ticked checkbox value counts as consent."""
+    return data.get("confirm") == "on"
+
+
 def web_action(data: dict) -> bool:
     action, iface = data.get("action"), str(data.get("iface", "")).strip()
     if action == "show":
@@ -476,7 +481,7 @@ def web_action(data: dict) -> bool:
     if action not in ("static", "dhcp", "restore"):
         core.err("Unknown action.")
         return False
-    if data.get("confirm") != "on":
+    if not has_network_confirmation(data):
         core.err("Tick the box that you understand you may lose the connection.")
         return False
     if action != "restore" and iface not in [i["name"] for i in list_interfaces()]:

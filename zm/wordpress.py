@@ -25,22 +25,24 @@ import contextlib
 
 def _install_wordpress(domain, docroot, db_name, db_user, db_pass, web_server="apache"):
     """Download and configure WordPress into docroot."""
-    import urllib.request, tarfile, shutil
+    import urllib.request, tarfile, shutil, tempfile
 
-    wp_tar = "/tmp/wordpress.tar.gz"
+    work = tempfile.mkdtemp(prefix="zm_wp_")   # private, unpredictable
+    wp_tar = os.path.join(work, "wordpress.tar.gz")
     core.step("Downloading WordPress...")
     try:
         urllib.request.urlretrieve("https://wordpress.org/latest.tar.gz", wp_tar)
     except Exception as e:
         core.err(f"Download failed: {e}")
+        shutil.rmtree(work, ignore_errors=True)
         return False
 
     core.step("Extracting WordPress...")
     try:
         with tarfile.open(wp_tar, "r:gz") as tar:
-            tar.extractall("/tmp/")
+            tar.extractall(work)
         Path(docroot).mkdir(parents=True, exist_ok=True)
-        for item in Path("/tmp/wordpress").iterdir():
+        for item in Path(work, "wordpress").iterdir():
             dest = Path(docroot) / item.name
             if dest.exists():
                 if dest.is_dir(): shutil.rmtree(dest)
@@ -50,8 +52,7 @@ def _install_wordpress(domain, docroot, db_name, db_user, db_pass, web_server="a
         core.err(f"Extract failed: {e}")
         return False
     finally:
-        with contextlib.suppress(BaseException): os.remove(wp_tar)
-        with contextlib.suppress(BaseException): shutil.rmtree("/tmp/wordpress", ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
 
     # Write wp-config.php
     wp_config_src = Path(docroot) / "wp-config-sample.php"

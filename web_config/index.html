@@ -405,7 +405,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Database password</label>
-                                <input type="password" class="form-control" name="db_pass" required>
+                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required>
                             </div>
 
                             <details class="form-details">
@@ -493,7 +493,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Database password</label>
-                                <input type="password" class="form-control" name="db_pass" required>
+                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required>
                             </div>
 
                             <details class="form-details">
@@ -594,7 +594,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Database password</label>
-                                <input type="password" class="form-control" name="db_pass" required>
+                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required>
                             </div>
                             <div class="btn-row">
                                 <button type="submit" class="btn btn-primary">Install WordPress</button>
@@ -772,7 +772,7 @@
                             <input type="hidden" id="mod-domain-db" name="domain">
                             <div class="form-group">
                                 <label>New database password</label>
-                                <input type="password" class="form-control" name="db_pass" required autocomplete="new-password">
+                                <input type="password" class="form-control" name="db_pass" aria-label="Database password" required autocomplete="new-password">
                             </div>
                             <p style="font-size:var(--text-body);color:var(--text-muted);margin-bottom:24px">Updates MariaDB and syncs the password in <code>wp-config.php</code> or <code>index.php</code> automatically.</p>
                             <button type="submit" class="btn btn-primary">Update password</button>
@@ -1434,25 +1434,31 @@
 
                 <div class="card">
                     <form onsubmit="submitApiForm(event, '/api/manage/network', 'network-term')">
+                        <input type="hidden" name="action" value="show">
                         <div class="form-group">
-                            <label>Action</label>
-                            <select class="form-control" name="action" id="net-action" onchange="document.getElementById('net-static-fields').classList.toggle('hidden', this.value !== 'static')" required>
-                                <option value="show">Show current IP config</option>
+                            <label for="net-show-iface">Interface</label>
+                            <select class="form-control" name="iface" id="net-show-iface"><option value="">All interfaces</option></select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Show current IP configuration</button>
+                    </form>
+
+                    <form id="net-change-form" class="mt-4" onsubmit="submitApiForm(event, '/api/manage/network', 'network-term')">
+                        <div class="form-group">
+                            <label for="net-action">Change</label>
+                            <select class="form-control" name="action" id="net-action" onchange="syncNetworkForm()">
                                 <option value="static">Set static IP</option>
                                 <option value="dhcp">Set DHCP</option>
                                 <option value="restore">Restore backup</option>
                             </select>
                         </div>
-                        
-                        <div class="form-group">
-                            <label>Interface name (e.g. eth0)</label>
-                            <select class="form-control" name="iface" id="net-iface"><option value="">Detecting...</option></select>
+                        <div class="form-group" id="net-iface-group">
+                            <label for="net-iface">Interface to change</label>
+                            <select class="form-control" name="iface" id="net-iface"><option value="">Choose an interface</option></select>
                         </div>
-
-                        <div id="net-static-fields" class="hidden">
+                        <div id="net-static-fields">
                             <div class="form-group">
                                 <label>New IP address (e.g. 192.168.1.100)</label>
-                                <input type="text" class="form-control" name="ip">
+                                <input type="text" class="form-control" name="ip" id="net-ip">
                             </div>
                             <div class="form-group">
                                 <label>Subnet mask (e.g. 255.255.255.0)</label>
@@ -1463,14 +1469,12 @@
                                 <input type="text" class="form-control" name="gateway">
                             </div>
                         </div>
-
                         <div class="form-group mt-4">
-                                <label class="checkbox-label danger">
-                                    <input type="checkbox" name="confirm"> I understand network changes may cause me to lose SSH connectivity.
-                                </label>
-                            </div>
-
-                        <button type="submit" class="btn btn-primary mt-4">Apply network changes</button>
+                            <label class="checkbox-label danger">
+                                <input type="checkbox" name="confirm" id="net-confirm" required> I understand network changes may cause me to lose SSH connectivity.
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-4" id="net-submit-btn">Set static IP</button>
                     </form>
                     <div class="terminal-header" style="margin-top:20px">
                         <div class="terminal-label">output</div>

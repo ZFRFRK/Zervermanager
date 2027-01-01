@@ -205,7 +205,7 @@
     /* 7. Collapsed sidebar: a label appears next to the icon you're pointing at. */
     safe(() => {
         const tip = document.createElement('div');
-        tip.className = 'hy-tip'; tip.setAttribute('role', 'tooltip');
+        tip.className = 'hy-tip'; tip.setAttribute('role', 'tooltip'); tip.setAttribute('aria-hidden', 'true'); // repeats the link's own name
         document.body.appendChild(tip);
         const show = (el) => {
             const sb = el.closest('.sidebar');

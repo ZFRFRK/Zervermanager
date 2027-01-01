@@ -108,7 +108,10 @@ function zmImageRow([image, id, size]) {
 async function loadFeatures() {
     let data;
     try {
-        data = await (await fetch(ZM_FEATURES_URL)).json();
+        const res = await fetch(ZM_FEATURES_URL);
+        data = await res.json();
+        // An error reply is valid JSON too, so check the shape before using it.
+        if (!res.ok || !Array.isArray(data.apps) || !Array.isArray(data.servers)) throw new Error('Bad reply');
     } catch (e) {
         showToast('Could not load apps and backups.', 'error');
         return;
@@ -148,22 +151,25 @@ function zmStagger(elements) {
 async function loadInterfaces() {
     const select = document.getElementById('net-iface');
     if (!select) return;
-    const chosen = select.value;
     let list = [];
     try {
         list = await (await fetch('/api/interfaces')).json();
     } catch (e) { /* keep "All interfaces" so Show still works */ }
     if (!Array.isArray(list)) list = [];
-    select.innerHTML = list.map(i => `<option value="${zmAttr(i.name)}">${escapeHtml(i.name)}` +
-        `${i.address ? ' · ' + escapeHtml(i.address) : ''}${i.up ? '' : ' (down)'}</option>`).join('') +
-        '<option value="">All interfaces (show only)</option>';
-    if (list.some(i => i.name === chosen)) select.value = chosen;
+    const options = list.map(i => `<option value="${zmAttr(i.name)}">${escapeHtml(i.name)}` +
+        `${i.address ? ' · ' + escapeHtml(i.address) : ''}${i.up ? '' : ' (down)'}</option>`).join('');
+    for (const [id, first] of [['net-iface', 'Choose an interface'], ['net-show-iface', 'All interfaces']]) {
+        const target = document.getElementById(id);
+        const previous = target.value;
+        target.innerHTML = `<option value="">${first}</option>` + options;
+        if (list.some(i => i.name === previous)) target.value = previous;
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     loadInterfaces();
     // refresh when the list is opened, so a newly added card appears
-    document.getElementById('net-iface')?.addEventListener('focus', loadInterfaces);
+    ['net-iface', 'net-show-iface'].forEach(id => document.getElementById(id)?.addEventListener('focus', loadInterfaces));
     document.addEventListener('click', event => {
         const button = event.target.closest('button[data-action]');
         if (button) zmRun(button);

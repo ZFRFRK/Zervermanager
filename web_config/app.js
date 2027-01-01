@@ -479,6 +479,22 @@ function switchTab(pageId, tabId) {
 }
 
 // Generic API Form Submitter
+/* Only the fields the chosen change needs are shown, enabled and required. */
+function syncNetworkForm() {
+    const byId = id => document.getElementById(id);
+    const action = byId('net-action').value;
+    const isStatic = action === 'static';
+    const restore = action === 'restore';
+    byId('net-static-fields').classList.toggle('hidden', !isStatic);
+    byId('net-static-fields').querySelectorAll('input').forEach(input => { input.disabled = !isStatic; });
+    byId('net-ip').required = isStatic;
+    byId('net-iface-group').classList.toggle('hidden', restore);
+    byId('net-iface').disabled = restore;
+    byId('net-iface').required = !restore;
+    byId('net-submit-btn').textContent = { static: 'Set static IP', dhcp: 'Set DHCP', restore: 'Restore backup' }[action];
+}
+document.addEventListener('DOMContentLoaded', syncNetworkForm);
+
 async function submitApiForm(event, endpoint, terminalId) {
     event.preventDefault();
     const form = event.target;
@@ -492,7 +508,7 @@ async function submitApiForm(event, endpoint, terminalId) {
     let isValid = true;
     let firstErrorField = null;
     form.querySelectorAll('[required]').forEach(field => {
-        if (!field.value.trim()) {
+        if (field.type === 'checkbox' ? !field.checked : !field.value.trim()) {
             isValid = false;
             const group = field.closest('.form-group');
             if (group) {
@@ -621,6 +637,14 @@ async function submitApiForm(event, endpoint, terminalId) {
                     term.innerHTML += "<br><br><span style='color: var(--danger); font-weight: 600;'>&#10007; Failed to parse server result.</span>";
                 }
             }
+
+        }
+        // Rejected requests (400, 403, 413) carry no result marker.
+        if (!response.ok && !fullText.includes('\n===RESULT===\n')) {
+            let message = 'Server error ' + response.status;
+            try { message = JSON.parse(fullText).error || message; } catch (e) { /* HTML error page */ }
+            setTerminalHTML(message);
+            term.innerHTML += "<br><br><span style='color: var(--danger); font-weight: 600;'>&#10007; Request rejected.</span>";
         }
     } catch (err) {
         term.innerHTML += '<br><br><span style=\'color: var(--danger); font-weight: 600;\'>[!] Network or Server Error: ' + err.message + '</span>';
@@ -628,6 +652,7 @@ async function submitApiForm(event, endpoint, terminalId) {
         clearInterval(execTimer);
         btn.innerHTML = originalHTML;
         btn.disabled = false;
+        if (endpoint === '/api/manage/network') syncNetworkForm();
         term.scrollTop = term.scrollHeight;
         
         // Refresh status if we are on server management or dashboard
@@ -1505,7 +1530,7 @@ async function submitModifySite(event, actionType) {
 
 // --- VHost Pseudo-Editor Syntax Highlighting ---
 function escapeHtml(text) {
-    return text.replace(/&/g, '&amp;')
+    return String(text ?? '').replace(/&/g, '&amp;')
                .replace(/</g, '&lt;')
                .replace(/>/g, '&gt;');
 }
