@@ -270,19 +270,25 @@ function showToast(message, type = 'info') {
         '<span class="toast-icon">' + (icons[type] || icons.info) + '</span>' +
         '<div class="toast-body">' +
             '<div class="toast-title">' + (titles[type] || titles.info) + '</div>' +
-            '<div class="toast-msg">' + message + '</div>' +
+            '<div class="toast-msg"></div>' +
         '</div>' +
-        '<div class="toast-progress"></div>';
+        '<button type="button" class="toast-dismiss" aria-label="Dismiss notification">✕</button>' +
+        (type === 'error' ? '' : '<div class="toast-progress"></div>');
+    toast.querySelector('.toast-msg').textContent = message;
+    if (type === 'error') {
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+    }
 
     toast.addEventListener('click', () => dismissToast(toast));
     container.appendChild(toast);
 
     // Cap at 3 visible toasts
     const toasts = container.querySelectorAll('.toast:not(.toast-out)');
-    if (toasts.length > 3) dismissToast(toasts[0]);
+    // Drop the oldest passing notice first, so errors are not lost.
+    if (toasts.length > 3) dismissToast([...toasts].find(t => !t.classList.contains('error')) || toasts[0]);
 
-    // Auto-dismiss after 4s
-    setTimeout(() => dismissToast(toast), 4000);
+    if (type !== 'error') setTimeout(() => dismissToast(toast), 4000);
 }
 
 function dismissToast(el) {
@@ -989,7 +995,7 @@ async function quickServiceAction(service, action) {
     const actionCap = action.charAt(0).toUpperCase() + action.slice(1);
     const ok = await showConfirm(
         actionCap + ' ' + service,
-        'Are you sure you want to <strong>' + action + '</strong> ' + service + '?'
+        'Are you sure you want to <strong>' + zmText(action) + '</strong> ' + zmText(service) + '?'
     );
     if (!ok) return;
 
@@ -1205,7 +1211,7 @@ function toggleSite(server, domain, action) {
 async function deleteSite(server, domain) {
     const result = await showConfirmWithExtra(
         'Delete site',
-        'Are you sure you want to completely delete <strong>' + domain + '</strong>?<br><br>This will remove the web server configuration and all associated files.',
+        'Are you sure you want to completely delete <strong>' + zmText(domain) + '</strong>?<br><br>This will remove the web server configuration and all associated files.',
         'Delete site',
         'Also delete the document root (website files) for ' + domain
     );
@@ -1309,7 +1315,7 @@ async function loadDNS() {
 async function deleteDnsZone(domain, type) {
     const ok = await showConfirm(
         'Delete DNS zone',
-        'Are you sure you want to delete the <strong>' + type + '</strong> zone for <strong>' + domain + '</strong>?'
+        'Are you sure you want to delete the <strong>' + zmText(type) + '</strong> zone for <strong>' + zmText(domain) + '</strong>?'
     );
     if (!ok) return;
     
@@ -1633,7 +1639,7 @@ function setupDropZone(dropZoneId, inputPathId) {
         }
 
         const originalHtml = dropZone.innerHTML;
-        dropZone.innerHTML = 'Uploading ' + file.name + '... <div class="btn-spinner" style="display:inline-block;border-color:var(--accent);border-right-color:transparent;width:14px;height:14px;margin-left:8px;"></div>';
+        dropZone.innerHTML = 'Uploading ' + zmText(file.name) + '... <div class="btn-spinner" style="display:inline-block;border-color:var(--accent);border-right-color:transparent;width:14px;height:14px;margin-left:8px;"></div>';
         
         try {
             const response = await fetch('/api/upload_site?filename=' + encodeURIComponent(file.name), {
@@ -1642,15 +1648,15 @@ function setupDropZone(dropZoneId, inputPathId) {
             });
             const result = await response.json();
             if (result.success) {
-                dropZone.innerHTML = '<span style="color:var(--success)">&#10003; Uploaded successfully!</span><br><span style="font-size:var(--text-label);opacity:0.7">Path: ' + result.path + '</span>';
+                dropZone.innerHTML = '<span style="color:var(--success)">&#10003; Uploaded successfully!</span><br><span style="font-size:var(--text-label);opacity:0.7">Path: ' + zmText(result.path) + '</span>';
                 inputPath.value = result.path;
                 setTimeout(() => { dropZone.innerHTML = originalHtml; }, 5000);
             } else {
-                dropZone.innerHTML = '<span style="color:var(--danger)">Upload failed: ' + result.error + '</span>';
+                dropZone.innerHTML = '<span style="color:var(--danger)">Upload failed: ' + zmText(result.error) + '</span>';
                 setTimeout(() => { dropZone.innerHTML = originalHtml; }, 5000);
             }
         } catch (err) {
-            dropZone.innerHTML = '<span style="color:var(--danger)">Upload error: ' + err.message + '</span>';
+            dropZone.innerHTML = '<span style="color:var(--danger)">Upload error: ' + zmText(err.message) + '</span>';
             setTimeout(() => { dropZone.innerHTML = originalHtml; }, 5000);
         }
     }

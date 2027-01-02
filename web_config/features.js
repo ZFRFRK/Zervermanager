@@ -5,7 +5,7 @@ const ZM_FEATURES_URL = '/api/features';
 async function zmFeature(event, terminalId, question) {
     event.preventDefault();
     const form = event.target;
-    if (question && await showConfirm(question) !== true) return;
+    if (question && await showConfirm('Confirm action', zmText(question)) !== true) return;
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;     // long installs must not be started twice
     try {
@@ -40,7 +40,7 @@ function zmButton(action, label, values, confirm) {
 }
 
 async function zmRun(button) {
-    if (button.dataset.confirm && await showConfirm(button.dataset.confirm) !== true) return;
+    if (button.dataset.confirm && await showConfirm('Confirm action', zmText(button.dataset.confirm)) !== true) return;
     const form = document.createElement('form');
     const values = { action: button.dataset.action, ...JSON.parse(button.dataset.values) };
     Object.entries(values).forEach(([name, value]) => {

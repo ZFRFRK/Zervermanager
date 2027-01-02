@@ -13,6 +13,7 @@
 | Invalid JSON dropped the connection; body size was unlimited | `400`; `413` above 10 MB (uploads 512 MB) |
 | Predictable `/tmp` paths; no extracted-size limit | Private directories; 1 GB limit |
 | Apps and backups panel crashed on an error reply | Shape is checked first |
+| Toasts, upload text and several dialogs parsed values as HTML; app dialogs showed "undefined" | Shown as text; errors stay until dismissed |
 | Site and container values reached click handlers unescaped | Escaped |
 | Network mixed read-only and risky actions | Two forms |
 | Dim text, a password field and a tooltip had accessibility faults | Fixed; 80% page zoom removed |
@@ -21,7 +22,7 @@
 ## Test results
 
 - Python: 166 tests, all pass.
-- JavaScript: 24 pass, 14 fail. Sites, Docker, apps and backups, and Network interfaces have loading, error and retry states. See [PLAN.md](PLAN.md).
+- JavaScript: 27 pass, 11 fail. Sites, Docker, apps and backups, and Network interfaces have loading, error and retry states. See [PLAN.md](PLAN.md).
 
 ## Known limitations
 
