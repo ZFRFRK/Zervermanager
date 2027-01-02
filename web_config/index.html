@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css?v=69">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div id="zx-splash" role="status" aria-live="polite" aria-label="Loading Zervermanager">
         <div class="zx-sp-glow" aria-hidden="true"></div>
         <div class="zx-sp-mark" aria-hidden="true"><span class="zx-sp-ring"></span><span class="zx-sp-z">Z</span></div>
@@ -110,7 +111,7 @@
         </aside>
 
         <!-- Main Content -->
-        <main class="main-content">
+        <main class="main-content" id="main-content" tabindex="-1">
 
 
             <!-- ── Persistent Waybar Top Bar ── -->
@@ -141,14 +142,14 @@
                     <div class="top-bar-divider waybar-clock-div"></div>
 
                     <!-- WIP-PHONE-ACCESS: feature paused, not yet phone-verified -->
-                    <button class="top-bar-btn" id="phone-access-btn" onclick="openPhoneAccess()" title="Connect from phone (WIP — does not yet work from phones)">
+                    <button class="top-bar-btn" id="phone-access-btn" aria-label="Open on your phone" onclick="openPhoneAccess()" title="Connect from phone (WIP — does not yet work from phones)">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><line x1="11" y1="19" x2="13" y2="19"></line></svg>
                         <span>Phone</span>
                         <span class="wip-mini">WIP</span>
                     </button>
 
                     <!-- Simple view toggle -->
-                    <button class="top-bar-btn" id="goldfish-btn" onclick="toggleGoldfishMode()" title="Simple view — hide advanced options" aria-pressed="false">
+                    <button class="top-bar-btn" id="goldfish-btn" aria-label="Toggle simple view" onclick="toggleGoldfishMode()" title="Simple view — hide advanced options" aria-pressed="false">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="14" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line><circle cx="18" cy="12" r="2"></circle></svg>
                         <span class="goldfish-label">Simple view</span>
                     </button>

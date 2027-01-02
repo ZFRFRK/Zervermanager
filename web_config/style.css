@@ -10676,3 +10676,5 @@ html body .btn.btn-primary:not(.is-danger):not(#_):not(#__), html body .btn.btn-
 .async-state { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; }
 .async-state.is-error { border-color: var(--danger); }
 .toast-dismiss { background: none; border: 0; color: inherit; cursor: pointer; min-width: 32px; min-height: 32px; align-self: flex-start; }
+.skip-link { position: fixed; left: 12px; top: -100px; z-index: 10000; padding: 10px 14px; border-radius: 8px; background: #33a6ff; color: #06121f; }
+.skip-link:focus { top: 12px; }

@@ -987,7 +987,9 @@ async function fetchStatus() {
                 if (p) p.className = 'res-pip';
             });
         }
+        return false;
     }
+    return true;
 }
 
 // Quick service action from dashboard
@@ -1263,10 +1265,10 @@ function switchModifyTab(tabId) {
     for (let i=0; i<tabs.length; i++) {
         const t = tabs[i];
         document.getElementById('mod-tab-' + t).classList.remove('active');
-        document.querySelector('.content-tab-btn[data-tab="' + t + '"]').classList.remove('active');
+        document.querySelector('[onclick="switchModifyTab(\'' + t + '\')"]').classList.remove('active');
     }
     document.getElementById('mod-tab-' + tabId).classList.add('active');
-    document.querySelector('.content-tab-btn[data-tab="' + tabId + '"]').classList.add('active');
+    document.querySelector('[onclick="switchModifyTab(\'' + tabId + '\')"]').classList.add('active');
 }
 
 // --- DNS Management ---
@@ -2146,3 +2148,66 @@ function closePhoneAccess() {
     if (ov) zmCloseModal(ov);
 }
 
+
+/* Labels, tabs and service cards for keyboard and screen reader users. */
+document.addEventListener('DOMContentLoaded', () => {
+    const control = 'input:not([type=hidden]), select, textarea';
+    let count = 0;
+    document.querySelectorAll('label').forEach(label => {
+        if (label.htmlFor || label.querySelector('input, select, textarea')) return;
+        for (let next = label.nextElementSibling; next; next = next.nextElementSibling) {
+            const field = next.matches(control) ? next : next.querySelector(control);
+            if (!field) continue;
+            if (!field.id) field.id = `zm-field-${++count}`;
+            label.htmlFor = field.id;
+            break;
+        }
+    });
+
+    document.querySelectorAll('.status-box-clickable').forEach(card => {
+        const name = card.querySelector('.status-label')?.textContent.trim();
+        if (!name) return;
+        card.setAttribute('role', 'group'); // not "button": it contains buttons
+        card.setAttribute('aria-label', `${name}: press Enter for server control`);
+        card.addEventListener('keydown', event => {
+            if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return;
+            event.preventDefault();
+            switchPage('server');
+        });
+        card.querySelectorAll('.status-box-actions button').forEach(button => {
+            button.setAttribute('aria-label', `${button.textContent.trim()} ${name.replace('Firewall', 'firewall')}`);
+        });
+    });
+
+    document.querySelectorAll('.content-tabs').forEach(list => {
+        const page = list.closest('.page-section');
+        const tabs = [...list.querySelectorAll('.content-tab-btn[data-tab]')];
+        if (!tabs.length) return;
+        const prefix = page ? page.id.replace(/^page-/, '') : 'modify';
+        list.setAttribute('role', 'tablist');
+        const sync = () => tabs.forEach(tab => {
+            const active = tab.classList.contains('active');
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+        });
+        tabs.forEach((tab, index) => {
+            const pane = document.getElementById(page ? `tab-${prefix}-${tab.dataset.tab}` : `mod-tab-${tab.dataset.tab}`);
+            if (!pane) return;
+            tab.id = tab.id || `tabbtn-${prefix}-${tab.dataset.tab}`;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', pane.id);
+            pane.setAttribute('role', 'tabpanel');
+            pane.setAttribute('aria-labelledby', tab.id);
+            tab.addEventListener('keydown', event => {
+                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                const next = tabs[(index + step + tabs.length) % tabs.length];
+                next.click();
+                next.focus();
+            });
+            new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
+        });
+        sync();
+    });
+});

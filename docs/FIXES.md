@@ -14,6 +14,7 @@
 | Predictable `/tmp` paths; no extracted-size limit | Private directories; 1 GB limit |
 | Apps and backups panel crashed on an error reply | Shape is checked first |
 | Toasts, upload text and several dialogs parsed values as HTML; app dialogs showed "undefined" | Shown as text; errors stay until dismissed |
+| Form labels, tabs and service buttons lacked names or keyboard support; the Modify dialog could switch another page's tab | Wired up and scoped |
 | Site and container values reached click handlers unescaped | Escaped |
 | Network mixed read-only and risky actions | Two forms |
 | Dim text, a password field and a tooltip had accessibility faults | Fixed; 80% page zoom removed |
