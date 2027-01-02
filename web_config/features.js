@@ -148,21 +148,64 @@ function zmStagger(elements) {
 }
 
 /* Fill the network form with the interfaces the server actually has. */
-async function loadInterfaces() {
-    const select = document.getElementById('net-iface');
-    if (!select) return;
-    let list = [];
-    try {
-        list = await (await fetch('/api/interfaces')).json();
-    } catch (e) { /* keep "All interfaces" so Show still works */ }
-    if (!Array.isArray(list)) list = [];
+/* Loading and error line for a panel, with an optional retry button. */
+function zmAsyncState(box, state, message, retry) {
+    box.dataset.state = state;
+    box.classList.toggle('hidden', state === 'success');
+    box.textContent = '';
+    if (state === 'success') return;
+    const line = document.createElement('div');
+    line.className = `async-state is-${state}`;
+    line.setAttribute('role', state === 'error' ? 'alert' : 'status');
+    line.append(message);
+    if (retry) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn';
+        button.textContent = 'Retry';
+        button.addEventListener('click', retry);
+        line.append(button);
+    }
+    box.append(line);
+}
+
+function setInterfaceOptions(list, showFirst) {
     const options = list.map(i => `<option value="${zmAttr(i.name)}">${escapeHtml(i.name)}` +
         `${i.address ? ' · ' + escapeHtml(i.address) : ''}${i.up ? '' : ' (down)'}</option>`).join('');
-    for (const [id, first] of [['net-iface', 'Choose an interface'], ['net-show-iface', 'All interfaces']]) {
-        const target = document.getElementById(id);
-        const previous = target.value;
-        target.innerHTML = `<option value="">${first}</option>` + options;
-        if (list.some(i => i.name === previous)) target.value = previous;
+    const show = document.getElementById('net-show-iface');
+    const previous = show.value;
+    show.innerHTML = `<option value="">${showFirst}</option>` + options;
+    if (list.some(i => i.name === previous)) show.value = previous;
+    // The change field accepts typing, so only its suggestions are replaced.
+    document.getElementById('net-iface-list').innerHTML = options;
+}
+
+let interfaceRequest = false;
+async function loadInterfaces() {
+    const status = document.getElementById('net-iface-status');
+    if (!status || interfaceRequest) return;
+    interfaceRequest = true;
+    // A refresh after success stays quiet so an open list is not replaced.
+    if (status.dataset.state !== 'success') {
+        zmAsyncState(status, 'loading', 'Loading network interfaces…');
+        setInterfaceOptions([], 'Loading interfaces…');
+    }
+    try {
+        const res = await fetch('/api/interfaces');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        let list;
+        try { list = await res.json(); } catch (e) { throw new Error('malformed JSON'); }
+        if (!Array.isArray(list) || !list.every(i => i && typeof i.name === 'string' && i.name)) throw new Error('unexpected response');
+        setInterfaceOptions(list, 'All interfaces');
+        zmAsyncState(status, 'success');
+        if (!list.length) zmAsyncState(status, 'empty', 'No interfaces detected.', loadInterfaces);
+    } catch (err) {
+        setInterfaceOptions([], 'Interfaces unavailable (showing all)');
+        // fetch() rejects with TypeError when the server cannot be reached.
+        const reason = err instanceof TypeError ? '. Check the server connection and try again.' : ` (${err.message})`;
+        zmAsyncState(status, 'error', `Could not load network interfaces${reason}`, loadInterfaces);
+    } finally {
+        interfaceRequest = false;
     }
 }
 

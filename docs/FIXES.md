@@ -20,7 +20,7 @@
 ## Test results
 
 - Python: 166 tests, all pass.
-- JavaScript: 14 pass, 24 fail (13 and 25 before these changes). See [PLAN.md](PLAN.md).
+- JavaScript: 21 pass, 17 fail. Layout, button contrast and Network interface loading states are fixed. See [PLAN.md](PLAN.md).
 
 ## Known limitations
 
@@ -28,3 +28,4 @@
 - No test covers the lock, the WordPress change or the zone-name check.
 - `job_submit` also redirects output without the lock; nothing in `zm/` calls it.
 - On phones, the layout is briefly too wide during page transitions.
+- The Network change field accepts a typed interface name; the server checks it.

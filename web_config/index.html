@@ -1433,6 +1433,7 @@
                 </div>
 
                 <div class="card">
+                    <div id="net-iface-status" class="hidden" data-state="idle"></div>
                     <form onsubmit="submitApiForm(event, '/api/manage/network', 'network-term')">
                         <input type="hidden" name="action" value="show">
                         <div class="form-group">
@@ -1453,7 +1454,8 @@
                         </div>
                         <div class="form-group" id="net-iface-group">
                             <label for="net-iface">Interface to change</label>
-                            <select class="form-control" name="iface" id="net-iface"><option value="">Choose an interface</option></select>
+                            <input type="text" class="form-control" name="iface" id="net-iface" list="net-iface-list" autocomplete="off" placeholder="e.g. eth0">
+                            <datalist id="net-iface-list"></datalist>
                         </div>
                         <div id="net-static-fields">
                             <div class="form-group">

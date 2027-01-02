@@ -10662,3 +10662,16 @@ html[data-theme="glass"] body .zx-term-card { background-color: rgb(255 255 255 
     .sidebar .nav-section { margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
     .sidebar .nav-section-title { margin-top: 4px; margin-bottom: 0; padding-top: 2px; padding-bottom: 2px; }
 }
+
+/* Layout and contrast fixes */
+html body .btn.btn-primary:not(.is-danger):not(#_):not(#__), html body .btn.btn-primary:not(.is-danger):not(#_):not(#__):hover:not(:disabled) { color: #06121f !important; }
+.fx-metric-foot, .fx-metric-foot span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; min-width: 0; }
+#tab-docker-containers > .card > div:first-child { flex-wrap: wrap !important; gap: 8px; }
+@media (max-width: 600px) {
+    #page-server .card-split { grid-template-columns: minmax(0, 1fr) !important; }
+    #page-server :is(.card-split-form, .card-split-terminal) { grid-column: 1 !important; grid-row: auto !important; min-width: 0; }
+    .content-tab-btn, .form-control, .btn-primary { min-height: 45px !important; }
+    .form-control { font-size: 16px !important; }
+}
+.async-state { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; }
+.async-state.is-error { border-color: var(--danger); }
