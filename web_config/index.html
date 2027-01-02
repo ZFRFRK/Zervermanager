@@ -1134,7 +1134,7 @@
                         </form>
                         <form onsubmit="zmFeature(event, 'server-term')">
                             <input type="hidden" name="action" value="snapshot_diff">
-                            <div class="form-group"><label>Snapshot</label><select class="form-control" name="id" data-options="snapshots" required></select></div>
+                            <div class="form-group"><label>Snapshot</label><select class="form-control" name="id" id="field-id-1" data-options="snapshots" required></select></div>
                             <div class="btn-row"><button type="submit" class="btn btn-ghost">Show changes</button></div>
                         </form>
                         <form onsubmit="zmFeature(event, 'server-term', 'Restore this snapshot over the current settings?')">
@@ -1545,6 +1545,7 @@
                 </div>
 
                 <!-- Not installed state -->
+                <div id="docker-status-state" class="hidden" data-state="idle"></div>
                 <div class="card" id="docker-install-card" style="display:none; text-align:center; padding: 48px 32px;">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="margin-bottom:20px; display:block; margin-left:auto; margin-right:auto;"><rect x="1" y="14" width="4" height="5" rx="1"/><rect x="7" y="9" width="4" height="10" rx="1"/><rect x="13" y="12" width="4" height="7" rx="1"/><rect x="19" y="7" width="4" height="12" rx="1"/></svg>
                     <h3 style="margin-bottom:8px; border:none; padding:0;">Docker is not installed</h3>
@@ -1619,7 +1620,7 @@
                             </div>
                             <form id="mc-console" onsubmit="zmFeature(event, 'term-docker-main')" style="display:flex; margin-top:16px; gap:12px; flex-wrap:wrap; align-items:flex-end;">
                                 <input type="hidden" name="action" value="mc_command">
-                                <div class="form-group"><label>Server</label><select class="form-control" name="name" data-options="servers" required></select></div>
+                                <div class="form-group"><label>Server</label><select class="form-control" name="name" id="field-name-6" data-options="servers" required></select></div>
                                 <div class="form-group" style="flex:1; min-width:220px;"><label>Console command</label><input type="text" class="form-control" name="command" placeholder="whitelist add Alex" required></div>
                                 <div class="btn-row"><button type="submit" class="btn btn-ghost">Send</button></div>
                             </form>

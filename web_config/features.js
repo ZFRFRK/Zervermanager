@@ -106,18 +106,26 @@ function zmImageRow([image, id, size]) {
 }
 
 async function loadFeatures() {
+    const appGrid = document.getElementById('app-grid');
+    const tables = [['mc-tbody', 4], ['image-tbody', 3]].map(([id, cols]) => [document.getElementById(id), cols]);
+    const backup = document.getElementById('backup-status');
+    // A refresh keeps what is on screen; only the first load or a retry shows progress.
+    if (!appGrid.querySelector('.card')) {
+        zmAsyncState(appGrid, 'loading', 'Loading apps and backups…');
+        tables.forEach(([body, cols]) => zmTableState(body, cols, 'loading', 'Loading…'));
+    }
     let data;
     try {
-        const res = await fetch(ZM_FEATURES_URL);
-        data = await res.json();
-        // An error reply is valid JSON too, so check the shape before using it.
-        if (!res.ok || !Array.isArray(data.apps) || !Array.isArray(data.servers)) throw new Error('Bad reply');
+        data = await zmGetJson(ZM_FEATURES_URL, d => d && ['apps', 'servers', 'images', 'backups'].every(k => Array.isArray(d[k])));
     } catch (e) {
+        zmAsyncState(appGrid, 'error', 'Could not load apps and backups.', loadFeatures);
+        tables.forEach(([body, cols]) => zmTableState(body, cols, 'error', 'Unavailable.'));
+        backup.textContent = 'Backup status unavailable.';
         showToast('Could not load apps and backups.', 'error');
         return;
     }
-    const appGrid = document.getElementById('app-grid');
-    const firstRender = !appGrid.children.length;
+    tables.forEach(([body]) => body.removeAttribute('aria-busy'));
+    const firstRender = !appGrid.querySelector('.card');
     appGrid.innerHTML = data.apps.map(zmAppCard).join('');
     if (firstRender) zmStagger(appGrid.children);
     document.getElementById('mc-tbody').innerHTML = data.servers.length
@@ -157,6 +165,7 @@ function zmAsyncState(box, state, message, retry) {
     const line = document.createElement('div');
     line.className = `async-state is-${state}`;
     line.setAttribute('role', state === 'error' ? 'alert' : 'status');
+    line.setAttribute('aria-live', state === 'error' ? 'assertive' : 'polite');
     line.append(message);
     if (retry) {
         const button = document.createElement('button');

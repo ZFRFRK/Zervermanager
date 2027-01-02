@@ -1118,14 +1118,11 @@ async function loadSites() {
     const tbody = document.getElementById('sites-tbody');
     if (!tbody) return;
 
-    tbody.innerHTML = `
-        <tr class="skeleton-row"><td colspan="5"><div class="skel skel-md"></div></td></tr>
-        <tr class="skeleton-row"><td colspan="5"><div class="skel skel-lg"></div></td></tr>
-        <tr class="skeleton-row"><td colspan="5"><div class="skel skel-sm"></div></td></tr>`;
+    zmTableState(tbody, 5, 'loading', 'Loading sites…');
 
     try {
-        const res = await fetch('/api/sites');
-        const sites = await res.json();
+        const sites = await zmGetJson('/api/sites', Array.isArray);
+        tbody.removeAttribute('aria-busy');
 
         if (sites.length === 0) {
             tbody.innerHTML = `<tr><td colspan="5" style="padding:0">
@@ -1149,9 +1146,9 @@ async function loadSites() {
             const toggleAction = s.enabled ? 'disable' : 'enable';
             const toggleText = s.enabled ? 'Disable' : 'Enable';
             const toggleBtnClass = s.enabled ? '' : 'btn-toggle';
-            const d = s.domain;
-            const sv = s.server;
-            const tp = s.type;
+            const d = zmText(s.domain);
+            const sv = zmText(s.server);
+            const tp = zmText(s.type);
             const dr = s.docroot;
 
             rows += '<tr>';
@@ -1160,15 +1157,16 @@ async function loadSites() {
             rows += '<td><span class="cell-muted">' + tp + '</span></td>';
             rows += '<td><span class="status-text ' + statusClass + '"><span class="status-dot"></span>' + statusText + '</span></td>';
             rows += '<td class="actions-cell" style="display:flex;gap:6px;flex-wrap:wrap">';
-            rows += `<button class="btn-sm ${toggleBtnClass}" onclick="toggleSite('${sv}','${d}','${toggleAction}')">${toggleText}</button>`;
-            rows += `<button class="btn-sm btn-modify" onclick="openModifyModal('${sv}','${d}','${tp}','${dr.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">Modify</button>`;
-            rows += `<button class="btn-sm btn-delete" onclick="deleteSite('${sv}','${d}')">Delete</button>`;
+            const who = `${zmArg(s.server)},${zmArg(s.domain)}`;
+            rows += `<button aria-label="${toggleText} site ${zmText(s.domain)}" class="btn-sm ${toggleBtnClass}" onclick="toggleSite(${who},'${toggleAction}')">${toggleText}</button>`;
+            rows += `<button aria-label="Modify site ${zmText(s.domain)}" class="btn-sm btn-modify" onclick="openModifyModal(${who},${zmArg(s.type)},${zmArg(dr)})">Modify</button>`;
+            rows += `<button aria-label="Delete site ${zmText(s.domain)}" class="btn-sm btn-delete" onclick="deleteSite(${who})">Delete</button>`;
             rows += '</td></tr>';
         }
         tbody.innerHTML = rows;
 
     } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:20px">Disconnected from server. Retrying...</td></tr>';
+        zmTableState(tbody, 5, 'error', 'Could not load sites.', loadSites);
     }
 }
 
@@ -1529,6 +1527,28 @@ async function submitModifySite(event, actionType) {
 }
 
 // --- VHost Pseudo-Editor Syntax Highlighting ---
+/* Safe text for HTML and attributes, and a safe argument for inline handlers. */
+const zmText = value => escapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const zmArg = value => zmText(JSON.stringify(String(value ?? '')));
+
+/* Loading or error row inside a table. */
+function zmTableState(tbody, columns, state, message, retry) {
+    tbody.setAttribute('aria-live', 'polite');
+    tbody.toggleAttribute('aria-busy', false);
+    if (state === 'loading') tbody.setAttribute('aria-busy', 'true');
+    tbody.innerHTML = `<tr class="async-state-row"><td colspan="${columns}"></td></tr>`;
+    zmAsyncState(tbody.querySelector('td'), state, message, retry);
+}
+
+/* Fetch JSON, treating error replies and wrong shapes as failures. */
+async function zmGetJson(url, isValid) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!isValid(data)) throw new Error('unexpected response');
+    return data;
+}
+
 function escapeHtml(text) {
     return String(text ?? '').replace(/&/g, '&amp;')
                .replace(/</g, '&lt;')
@@ -1839,15 +1859,16 @@ async function loadDocker() {
     const tbody        = document.getElementById('docker-tbody');
     const dockerValEl  = document.getElementById('docker-val');
 
-    // Show a loading state while we query the server
+    const status = document.getElementById('docker-status-state');
     if (installCard)  installCard.style.display  = 'none';
     if (mainContent)  mainContent.style.display  = 'none';
+    zmAsyncState(status, 'loading', 'Checking Docker status…');
 
     let isDockerInstalled = false;
     try {
-        const statusRes = await fetch('/api/status');
-        const statusData = await statusRes.json();
+        const statusData = await zmGetJson('/api/status', d => d && 'docker_installed' in d);
         isDockerInstalled = !!statusData.docker_installed;
+        zmAsyncState(status, 'success');
 
         // Update the dashboard badge too if visible
         if (dockerValEl) {
@@ -1855,7 +1876,9 @@ async function loadDocker() {
             dockerValEl.className   = isDockerInstalled ? 'badge badge-lg active' : 'badge badge-lg warning';
         }
     } catch (e) {
-        // Server offline — show install card as fallback
+        // Unknown is not the same as "not installed".
+        zmAsyncState(status, 'error', 'Could not check Docker status.', loadDocker);
+        return;
     }
 
     if (!isDockerInstalled) {
@@ -1869,13 +1892,11 @@ async function loadDocker() {
     if (mainContent) mainContent.style.display = 'block';
 
     if (!tbody) return;
-    tbody.innerHTML = `
-        <tr class="skeleton-row"><td colspan="4"><div class="skel skel-md"></div></td></tr>
-        <tr class="skeleton-row"><td colspan="4"><div class="skel skel-lg"></div></td></tr>`;
+    zmTableState(tbody, 4, 'loading', 'Loading containers…');
 
     try {
-        const res = await fetch('/api/docker_containers');
-        const containers = await res.json();
+        const containers = await zmGetJson('/api/docker_containers', Array.isArray);
+        tbody.removeAttribute('aria-busy');
 
         tbody.innerHTML = '';
         if (containers.length === 0) {
@@ -1893,17 +1914,17 @@ async function loadDocker() {
                 <td>${statusBadge}</td>
                 <td style="text-align:right">
                     ${isUp ?
-                        `<button class="btn-sm" onclick="dockerAction('stop', '${c.name}')">Stop</button>
-                         <button class="btn-sm" onclick="dockerAction('restart', '${c.name}')">Restart</button>` :
-                        `<button class="btn-sm" onclick="dockerAction('start', '${c.name}')">Start</button>`
+                        `<button class="btn-sm" onclick="dockerAction('stop', ${zmArg(c.name)})" aria-label="Stop container ${zmText(c.name)}">Stop</button>
+                         <button class="btn-sm" onclick="dockerAction('restart', ${zmArg(c.name)})" aria-label="Restart container ${zmText(c.name)}">Restart</button>` :
+                        `<button class="btn-sm" onclick="dockerAction('start', ${zmArg(c.name)})" aria-label="Start container ${zmText(c.name)}">Start</button>`
                     }
-                    <button class="btn-sm danger" style="margin-left:8px" onclick="dockerAction('rm', '${c.name}')">Delete</button>
+                    <button class="btn-sm danger" style="margin-left:8px" onclick="dockerAction('rm', ${zmArg(c.name)})" aria-label="Delete container ${zmText(c.name)}">Delete</button>
                 </td>
             `;
             tbody.appendChild(tr);
         });
     } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center" style="padding:20px; color:var(--danger)">Error loading containers</td></tr>`;
+        zmTableState(tbody, 4, 'error', 'Could not load containers.', loadDocker);
     }
 }
 
