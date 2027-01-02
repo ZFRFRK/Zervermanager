@@ -2211,3 +2211,19 @@ document.addEventListener('DOMContentLoaded', () => {
         sync();
     });
 });
+
+/* Retry on the offline banner: check again and say what happened. */
+document.addEventListener('DOMContentLoaded', () => {
+    const retry = document.getElementById('offline-retry');
+    retry?.addEventListener('click', async () => {
+        const busy = on => {
+            retry.classList.toggle('is-busy', on);
+            retry.disabled = on;
+            retry.setAttribute('aria-busy', String(on));
+        };
+        busy(true);
+        const online = await fetchStatus();
+        busy(false);
+        showToast(online ? 'Reconnected to server.' : 'Still can’t reach the server.', online ? 'success' : 'error');
+    });
+});

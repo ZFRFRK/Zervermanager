@@ -9139,8 +9139,6 @@ html body { opacity: .999; -webkit-font-smoothing: antialiased; text-rendering: 
 .page-section > .card:focus-within::after, .page-section > .card:focus-within { opacity: 1; }
 .page-section > .card:focus-within::after { opacity: .38; }
 
-/* Help works offline, so the connection banner stays away from it. */
-.main-content:has(#page-help.active) #offline-banner { display: none; }
 
 /* Sites: the "disconnected" row becomes a real empty state (icon, calm text, no stray header). */
 .sites-table td[colspan][style*="var(--danger)"] { padding: 56px 24px !important; color: var(--text-muted) !important; font: 400 var(--text-body) var(--font-ui); }

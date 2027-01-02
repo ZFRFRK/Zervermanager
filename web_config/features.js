@@ -28,8 +28,10 @@ function zmForm(action, fields, label, options = {}) {
         `${hidden}${fields}<div class="btn-row"><button type="submit" class="${options.button || 'btn-sm'}">${label}</button></div></form>`;
 }
 
+let zmInputCount = 0;
 function zmInput(name, label, placeholder, required) {
-    return `<div class="form-group"><label>${label}</label><input type="text" class="form-control" name="${name}"` +
+    const id = `zm-input-${++zmInputCount}`;
+    return `<div class="form-group"><label for="${id}">${label}</label><input type="text" class="form-control" id="${id}" name="${name}"` +
         ` placeholder="${zmAttr(placeholder)}"${required ? ' required' : ''}></div>`;
 }
 

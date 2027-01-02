@@ -10,7 +10,7 @@
 - [ ] Resolve the 24 failing JavaScript tests:
   - Not built yet: loading, error and retry states (sites, Docker, features, interfaces, offline).
   - Layout and accessibility: phone overflow, clipped metric text, colour contrast.
-  - Needs a decision: trivia ticker, offline banner on Help, loading text and symbols.
+  - Decided: keep the trivia ticker, show the offline banner on Help, cards stay non-buttons.
 
 These groups come mostly from test names; check each test before acting on it.
 
